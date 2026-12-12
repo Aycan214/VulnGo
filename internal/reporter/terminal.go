@@ -7,8 +7,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/theme"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/theme"
 )
 
 // TerminalOptions controls the human-readable report.

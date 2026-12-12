@@ -23,14 +23,14 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"golang.org/x/term"
 
-	"github.com/Errtu0/vulngo/internal/browser"
-	"github.com/Errtu0/vulngo/internal/checks"
-	"github.com/Errtu0/vulngo/internal/codebase"
-	"github.com/Errtu0/vulngo/internal/reporter"
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/theme"
-	"github.com/Errtu0/vulngo/internal/tui"
-	"github.com/Errtu0/vulngo/internal/version"
+	"github.com/Aycan214/vulngo/internal/browser"
+	"github.com/Aycan214/vulngo/internal/checks"
+	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/reporter"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/theme"
+	"github.com/Aycan214/vulngo/internal/tui"
+	"github.com/Aycan214/vulngo/internal/version"
 )
 
 // Exit codes.

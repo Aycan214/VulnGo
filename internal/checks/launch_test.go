@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // launchMistakesHandler is a site with the typical "deployed the staging

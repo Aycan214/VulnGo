@@ -10,9 +10,9 @@ import (
 	"github.com/charmbracelet/bubbles/spinner"
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/Errtu0/vulngo/internal/reporter"
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/theme"
+	"github.com/Aycan214/vulngo/internal/reporter"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/theme"
 )
 
 type checkState struct {

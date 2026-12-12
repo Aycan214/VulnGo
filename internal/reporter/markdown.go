@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 var severityEmoji = map[scanner.Severity]string{

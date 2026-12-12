@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/browser"
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/browser"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // A Turkish shop with typical legal gaps.

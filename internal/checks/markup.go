@@ -16,8 +16,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/version"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/version"
 )
 
 var (

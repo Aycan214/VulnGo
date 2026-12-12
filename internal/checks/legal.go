@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // Legal rules follow Turkish law (KVKK, the e-commerce regulation of

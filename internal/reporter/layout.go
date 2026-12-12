@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/term"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 const defaultTermWidth = 80

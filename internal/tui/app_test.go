@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Errtu0/vulngo/internal/checks"
+	"github.com/Aycan214/vulngo/internal/checks"
 )
 
 func TestChecksFor(t *testing.T) {

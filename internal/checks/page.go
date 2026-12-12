@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // A deliberately small regex scanner for the parts of a page vulngo inspects

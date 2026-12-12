@@ -10,8 +10,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/codebase"
-	"github.com/Errtu0/vulngo/internal/version"
+	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/version"
 )
 
 // CycloneDX writes a software bill of materials (CycloneDX 1.5 JSON) for the

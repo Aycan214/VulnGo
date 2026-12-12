@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Errtu0/vulngo/internal/codebase"
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // Repo mode: checks that read the project's source repository. They only

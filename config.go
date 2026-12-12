@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // defaultConfigFiles are read from the working directory when --config is not

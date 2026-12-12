@@ -23,7 +23,7 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      - -s -w -X github.com/Errtu0/vulngo/internal/version.Version={{.Tag}}
+      - -s -w -X github.com/Aycan214/vulngo/internal/version.Version={{.Tag}}
 
 archives:
   - id: vulngo-archive
@@ -51,7 +51,7 @@ homebrew_casks:
       owner: Aycan214
       name: homebrew-tap
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    homepage: https://github.com/Aycan214/TenseGo-VulnGo_Version
+    homepage: https://github.com/Aycan214/vulngo
     description: "Launch preflight for your site and its code: security, privacy/GDPR/KVKK, SEO, accessibility, performance and code checks with a readiness score before you go live"
 
 scoops:
@@ -61,5 +61,5 @@ scoops:
       owner: Aycan214
       name: scoop-bucket
       token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
-    homepage: https://github.com/Aycan214/TenseGo-VulnGo_Version
+    homepage: https://github.com/Aycan214/vulngo
     description: "Launch preflight for your site and its code: security, privacy/GDPR/KVKK, SEO, accessibility, performance and code checks with a readiness score before you go live"

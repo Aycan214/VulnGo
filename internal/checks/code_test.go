@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // Fake credentials are assembled at run time so the test source never

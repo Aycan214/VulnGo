@@ -10,7 +10,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // diffReport is the part of a vulngo JSON report that diff compares.

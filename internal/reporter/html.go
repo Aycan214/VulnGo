@@ -6,8 +6,8 @@ import (
 	"html/template"
 	"strings"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/version"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/version"
 )
 
 // html/template escapes everything taken from the scanned site, so a hostile

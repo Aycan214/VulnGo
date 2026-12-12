@@ -2,9 +2,9 @@
 
 **Launch Preflight for Your Site and Its Code** — *by Larch Studios*
 
-[![Version](https://img.shields.io/badge/version-v0.1.0-DE8B4B?style=flat-square)](https://github.com/Aycan214/TenseGo-VulnGo_Version/releases)
+[![Version](https://img.shields.io/badge/version-v0.1.0-DE8B4B?style=flat-square)](https://github.com/Aycan214/vulngo/releases)
 [![Go](https://img.shields.io/badge/go-1.26+-6B8E7A?style=flat-square)](https://go.dev/)
-[![CI](https://github.com/Aycan214/TenseGo-VulnGo_Version/actions/workflows/ci.yml/badge.svg)](https://github.com/Aycan214/TenseGo-VulnGo_Version/actions/workflows/ci.yml)
+[![CI](https://github.com/Aycan214/vulngo/actions/workflows/ci.yml/badge.svg)](https://github.com/Aycan214/vulngo/actions/workflows/ci.yml)
 [![Checks](https://img.shields.io/badge/checks-50-6B8E7A?style=flat-square)](#what-it-checks)
 [![License: MIT](https://img.shields.io/badge/license-MIT-ECEAE6?style=flat-square)](./LICENSE)
 
@@ -139,7 +139,7 @@ Part of the Larch Studios preflight toolkit, alongside tensgo for load testing.
 ### Download a pre-built binary
 
 No Go toolchain required: download the archive for **Windows**, **macOS** or
-**Linux** (amd64 and arm64) from [GitHub Releases](https://github.com/Aycan214/TenseGo-VulnGo_Version/releases),
+**Linux** (amd64 and arm64) from [GitHub Releases](https://github.com/Aycan214/vulngo/releases),
 unzip it and run `vulngo` (`vulngo.exe` on Windows). Check the download
 against `checksums.txt` on the same page.
 
@@ -161,12 +161,12 @@ System → About → Advanced system settings → Environment Variables).
 With [Go 1.26 or newer](https://go.dev/dl/):
 
 ```bash
-git clone https://github.com/Aycan214/TenseGo-VulnGo_Version.git
-cd TenseGo-VulnGo_Version
+git clone https://github.com/Aycan214/vulngo.git
+cd vulngo
 go build -o vulngo .            # Windows: go build -o vulngo.exe .  (or .\build.ps1 v0.1.0)
 ```
 
-Without git, use **Code → Download ZIP** on the [repository page](https://github.com/Aycan214/TenseGo-VulnGo_Version).
+Without git, use **Code → Download ZIP** on the [repository page](https://github.com/Aycan214/vulngo).
 To update a source build later: `git pull`, then build again.
 
 ### A browser for the browser checks (usually already there)
@@ -515,7 +515,7 @@ jobs:
           go-version: stable
       - name: Install vulngo
         run: |
-          git clone --depth 1 https://github.com/Aycan214/TenseGo-VulnGo_Version.git "$RUNNER_TEMP/vulngo"
+          git clone --depth 1 https://github.com/Aycan214/vulngo.git "$RUNNER_TEMP/vulngo"
           (cd "$RUNNER_TEMP/vulngo" && go build -o "$RUNNER_TEMP/bin/vulngo" .)
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
       - name: Scan staging and the code
@@ -739,4 +739,4 @@ go run . http://127.0.0.1:8088 --fail-on critical   # expect exit code 1
 ```
 
 Releases are built by GoReleaser on `v*` tags; the version is injected with
-`-ldflags "-X github.com/Errtu0/vulngo/internal/version.Version=…"`.
+`-ldflags "-X github.com/Aycan214/vulngo/internal/version.Version=…"`.

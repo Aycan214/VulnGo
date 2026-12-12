@@ -21,8 +21,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/codebase"
-	"github.com/Errtu0/vulngo/internal/version"
+	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/version"
 )
 
 const defaultMaxBody int64 = 2 << 20 // 2 MiB

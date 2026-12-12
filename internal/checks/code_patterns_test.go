@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 func TestCodePatterns(t *testing.T) {

@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/reporter"
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/reporter"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // writeReport writes a JSON report in which every check named by a finding,

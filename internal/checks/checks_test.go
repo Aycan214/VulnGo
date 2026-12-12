@@ -17,7 +17,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // Fake secrets are built at runtime so this file never contains a real-looking key.

@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/browser"
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/browser"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // Checks that need a real browser render. Without Chrome, Edge or Chromium

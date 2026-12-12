@@ -1,6 +1,6 @@
 package reporter
 
-import "github.com/Errtu0/vulngo/internal/scanner"
+import "github.com/Aycan214/vulngo/internal/scanner"
 
 // LaunchChecklist returns the steps to take on launch day, adapted to what
 // the scan found. vulngo can't do these itself (submit forms, switch DNS,

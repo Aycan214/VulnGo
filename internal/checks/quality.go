@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 var (

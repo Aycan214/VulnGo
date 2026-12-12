@@ -9,11 +9,11 @@ import (
 
 	tea "github.com/charmbracelet/bubbletea"
 
-	"github.com/Errtu0/vulngo/internal/checks"
-	"github.com/Errtu0/vulngo/internal/codebase"
-	"github.com/Errtu0/vulngo/internal/reporter"
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/theme"
+	"github.com/Aycan214/vulngo/internal/checks"
+	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/reporter"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/theme"
 )
 
 // RunInteractive shows the form, runs scans and lets the user save reports,

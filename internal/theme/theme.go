@@ -6,7 +6,7 @@ package theme
 import (
 	"github.com/charmbracelet/lipgloss"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // Larch Studios palette (same values as tensgo).

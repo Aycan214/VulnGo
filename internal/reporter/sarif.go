@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/version"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/version"
 )
 
 // SARIF 2.1.0 subset: enough for GitHub code scanning, GitLab and DefectDojo.
@@ -178,7 +178,7 @@ func RenderSARIF(rep *scanner.Report) ([]byte, error) {
 			Tool: sarifTool{Driver: sarifDriver{
 				Name:           "vulngo",
 				Version:        version.String(),
-				InformationURI: "https://github.com/Errtu0/vulngo",
+				InformationURI: "https://github.com/Aycan214/vulngo",
 				Rules:          rules,
 			}},
 			Results: results,

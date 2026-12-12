@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Errtu0/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/codebase"
 )
 
 // Light flow analysis: inside one function, follow request data from where

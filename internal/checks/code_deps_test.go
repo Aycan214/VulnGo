@@ -11,8 +11,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/codebase"
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 func TestCVSS3Score(t *testing.T) {

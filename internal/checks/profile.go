@@ -4,7 +4,7 @@ import (
 	"context"
 	"strconv"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // siteProfile describes what is at stake on a site. Browser hardening headers

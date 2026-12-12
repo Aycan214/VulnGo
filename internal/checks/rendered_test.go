@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/browser"
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/browser"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // spaShell is a client-rendered page: the HTML is empty, JavaScript builds

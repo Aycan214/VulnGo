@@ -1,4 +1,4 @@
-module github.com/Errtu0/vulngo
+module github.com/Aycan214/vulngo
 
 go 1.26.0
 

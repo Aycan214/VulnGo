@@ -43,4 +43,4 @@ Launch Readiness Score (0–100) with a fix for every finding.
   Markdown, JUnit, readiness badge; quality gate (`--fail-on`), baselines,
   `.vulngo.yml` with accepted findings, GitHub step summary.
 
-[v0.1.0]: https://github.com/Aycan214/TenseGo-VulnGo_Version/releases/tag/v0.1.0
+[v0.1.0]: https://github.com/Aycan214/vulngo/releases/tag/v0.1.0

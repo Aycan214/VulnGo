@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"html"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // RenderBadge returns a shields.io-style SVG badge with the readiness score,

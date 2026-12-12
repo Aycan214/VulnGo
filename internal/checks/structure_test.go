@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
 // findingsByRule groups a report's findings by rule ID (several findings can

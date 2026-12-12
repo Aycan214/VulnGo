@@ -4,15 +4,15 @@ import (
 	"bytes"
 	"encoding/json"
 	"encoding/xml"
-	"github.com/Errtu0/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/codebase"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
-	"github.com/Errtu0/vulngo/internal/scanner"
-	"github.com/Errtu0/vulngo/internal/theme"
+	"github.com/Aycan214/vulngo/internal/scanner"
+	"github.com/Aycan214/vulngo/internal/theme"
 )
 
 func sampleReport() (*scanner.Report, scanner.GateResult) {
