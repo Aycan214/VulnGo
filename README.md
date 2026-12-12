@@ -565,6 +565,8 @@ gives the full picture.
 
 ## CI usage
 
+### GitHub Actions
+
 ```yaml
 # .github/workflows/launch-preflight.yml
 name: Launch preflight
@@ -572,32 +574,56 @@ on: [pull_request]
 
 permissions:
   contents: read
-  security-events: write   # for the SARIF upload
+  pull-requests: write     # the result as a pull request comment
+  security-events: write   # findings on the changed lines (code scanning)
 
 jobs:
   vulngo:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
-          fetch-depth: 0            # full history, so repo mode can search it for keys
-      - uses: actions/setup-go@v5
+          fetch-depth: 0                    # full history, so repo mode can search it for keys
+      - uses: Aycan214/vulngo@v0.2.0
         with:
-          go-version: stable
-      - name: Install vulngo
-        run: |
-          git clone --depth 1 https://github.com/Aycan214/vulngo.git "$RUNNER_TEMP/vulngo"
-          (cd "$RUNNER_TEMP/vulngo" && go build -o "$RUNNER_TEMP/bin/vulngo" .)
-          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
-      - name: Scan staging and the code
-        # on pull requests, only the changed lines can fail the build
-        run: vulngo "$STAGING_URL" --repo . --diff-base origin/${{ github.base_ref || 'main' }} --fail-on high --output-format sarif,json
+          url: ${{ vars.STAGING_URL }}      # leave out to scan only the code
+          fail-on: high
+          # on pull requests, only the changed lines can fail the build
+          args: --diff-base origin/${{ github.base_ref }}
         env:
-          STAGING_URL: ${{ vars.STAGING_URL }}
-      - uses: github/codeql-action/upload-sarif@v3
-        if: always()
-        with:
-          sarif_file: vulngo-reports/vulngo-report.sarif
+          VULNGO_HEADERS: ${{ secrets.STAGING_SESSION }}   # optional: scan behind a login
+```
+
+The action downloads the vulngo release for the runner (Linux, macOS or
+Windows; checked against `checksums.txt`), scans the site and the checked-out
+code, and:
+
+- posts the result as **one pull request comment** that later runs update;
+- sends the findings to **code scanning**, so they show on the changed lines
+  (public repositories, or private ones with GitHub Advanced Security);
+- writes the report to the job summary;
+- fails the job at the `fail-on` level after all of that, so you still see why.
+
+Inputs: `url`, `repo` (default `auto`: the checkout when there is one),
+`fail-on` (`critical`…`info` or `none`), `args`, `version`, `comment`,
+`upload-sarif`, `token`. Outputs: `score`, `verdict`, `exit-code`,
+`report-dir`.
+
+### GitLab CI and other systems
+
+Use the Docker image, which has Chromium inside, so every check runs:
+
+```yaml
+# .gitlab-ci.yml
+launch-preflight:
+  image:
+    name: ghcr.io/aycan214/vulngo:v0.2.0
+    entrypoint: [""]
+  script:
+    - vulngo "$STAGING_URL" --repo . --fail-on high --output-format json,markdown,html
+  artifacts:
+    when: always
+    paths: [vulngo-reports/]
 ```
 
 When `GITHUB_STEP_SUMMARY` is set, vulngo also writes a Markdown summary to the

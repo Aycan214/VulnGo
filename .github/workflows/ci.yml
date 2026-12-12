@@ -143,3 +143,47 @@ jobs:
           jq -e '[.checks[] | select(.status != "ok")] | length == 0' docker.json
           jq -e '.checks[] | select(.id == "vitals") | .status == "ok"' docker.json
           jq -e '[.findings[].rule_id] | index("contrast.text") and index("headers.csp-missing")' docker.json
+
+  action:
+    # The GitHub Action (action.yml) itself, with a binary built here.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+          check-latest: true
+
+      - name: Build vulngo and start the demo app
+        run: |
+          go build -o "$RUNNER_TEMP/vulngo-test" .
+          go build -o "$RUNNER_TEMP/demo-app" ./examples/vulnerable-app
+          "$RUNNER_TEMP/demo-app" &
+          for i in $(seq 1 50); do
+            curl -fs -o /dev/null http://127.0.0.1:8088/ && break
+            sleep 0.2
+          done
+
+      - id: preflight
+        uses: ./
+        with:
+          url: http://127.0.0.1:8088
+          repo: ""
+          fail-on: none
+          args: --only headers,exposure,seo
+          binary: ${{ runner.temp }}/vulngo-test
+          comment: "false"
+          upload-sarif: "false"
+
+      - name: Check the action's outputs
+        env:
+          SCORE: ${{ steps.preflight.outputs.score }}
+          VERDICT: ${{ steps.preflight.outputs.verdict }}
+          CODE: ${{ steps.preflight.outputs.exit-code }}
+          DIR: ${{ steps.preflight.outputs.report-dir }}
+        run: |
+          test "$CODE" = 0
+          test "$VERDICT" = not-ready
+          test "$SCORE" -le 39
+          test -s "$DIR/vulngo-report.md"

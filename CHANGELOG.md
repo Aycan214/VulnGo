@@ -43,6 +43,10 @@ change flags or report fields.
   Chromium and git, so every check runs where no browser is installed; it
   runs as a non-root user and works with `--read-only --tmpfs /tmp`. CI
   builds it and scans the demo site from a read-only container.
+- GitHub Action `Aycan214/vulngo`: downloads the checked release for the
+  runner, scans the site and the checkout, keeps one pull request comment up
+  to date, uploads SARIF to code scanning, and fails at `fail-on` last. CI
+  tests it with `uses: ./`.
 
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.
