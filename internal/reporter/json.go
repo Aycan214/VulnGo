@@ -34,6 +34,7 @@ type jsonReport struct {
 	Tool          jsonTool              `json:"tool"`
 	Target        string                `json:"target"`
 	Repo          string                `json:"repo,omitempty"`
+	Stack         []string              `json:"stack,omitempty"`
 	StartedAt     string                `json:"started_at"`
 	FinishedAt    string                `json:"finished_at"`
 	DurationMs    int64                 `json:"duration_ms"`
@@ -68,6 +69,7 @@ func RenderJSON(rep *scanner.Report, gate scanner.GateResult) ([]byte, error) {
 		Tool:          jsonTool{Name: "vulngo", Version: version.String()},
 		Target:        rep.Target,
 		Repo:          rep.Repo,
+		Stack:         rep.Stack,
 		StartedAt:     rep.StartedAt.UTC().Format(time.RFC3339),
 		FinishedAt:    rep.FinishedAt.UTC().Format(time.RFC3339),
 		DurationMs:    rep.Duration().Milliseconds(),

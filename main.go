@@ -439,6 +439,7 @@ func run(args []string) int {
 		}})
 	}
 
+	checks.AddFrameworkFixes(ctx, t, rep)
 	if list := splitCSV(*importSARIF); len(list) > 0 {
 		imported, rules, tools, err := reporter.ImportSARIF(list)
 		if err != nil {

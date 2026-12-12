@@ -66,6 +66,8 @@ func RunInteractive(ctx context.Context) error {
 		}
 
 		rep := RunScan(ctx, t, checksFor(form))
+		// Framework fixes read the repository, so they come before cleanup.
+		checks.AddFrameworkFixes(ctx, t, rep)
 		cleanup() // the downloaded copy is no longer needed
 		gate := scanner.EvaluateGate(rep, false, scanner.SeverityHigh)
 		reporter.RenderTerminal(os.Stdout, st, rep, gate, reporter.TerminalOptions{Width: reporter.TerminalWidth(os.Stdout)})

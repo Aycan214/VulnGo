@@ -33,6 +33,10 @@ change flags or report fields.
 - Repo mode: the new `apispec` check compares the OpenAPI / Swagger file with
   the routes in the code (undocumented routes, stale spec paths, writes the
   spec leaves without authentication). It only reads files.
+- Fixes for your stack: the framework, hosting and web server are detected
+  from the code and the site, and fixes for security headers, debug mode,
+  cookie flags, CORS, CSRF, HTTPS redirects, compression, caching and exposed
+  files show that stack's exact setting. JSON reports list it as `stack`.
 
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.

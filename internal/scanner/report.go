@@ -52,6 +52,9 @@ type Report struct {
 	// Authenticated is true when the scan sent login credentials: the report
 	// can hold data from logged-in pages and is marked confidential.
 	Authenticated bool
+	// Stack lists the frameworks, hosting and web servers vulngo detected;
+	// fixes are tailored to them.
+	Stack []string
 	// Screenshots of the start page (phone and desktop) in browser mode.
 	Screenshots []Screenshot
 	// BaselineApplied is true when findings were compared with a baseline.

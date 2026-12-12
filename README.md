@@ -220,6 +220,13 @@ vulngo repo ./demo-repo
 - **Findings** are sorted from critical to info. Each shows where it is (a URL,
   or `file:line` for code), the evidence, why it matters and how to fix it.
   Secret values are always masked.
+- **Fixes for your stack:** vulngo detects the framework, hosting and web
+  server (Next.js, Nuxt, Express, Laravel, Django, Flask, FastAPI, Rails,
+  Spring Boot, ASP.NET Core, WordPress, Vercel, Netlify, Nginx, Apache) from
+  the code and the site's headers, and the fix shows the exact setting for it,
+  e.g. `poweredByHeader: false` in next.config.js instead of a list for every
+  framework. The detected stack is printed under the header and saved as
+  `stack` in the JSON report.
 - **Checks** lists every check: `✓` ran; `✓ (not applicable)` ran and found
   nothing to check on this target (WordPress checks on a site that isn't
   WordPress); `– (could not run)` needs something this machine lacks, with the
