@@ -39,6 +39,7 @@ func browserFor(t *scanner.Target) browserState {
 			TargetHost:   t.URL.Host,
 			TargetScheme: t.URL.Scheme,
 			Headers:      t.Headers(),
+			LocalStorage: t.LocalStorage(),
 			Resolve:      t.ResolveMap(),
 			Insecure:     t.Insecure(),
 			UserAgent:    "vulngo/" + version.String() + " (launch preflight scanner)",

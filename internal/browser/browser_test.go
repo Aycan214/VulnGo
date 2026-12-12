@@ -159,3 +159,35 @@ func TestRenderKeepsHeadersOnTarget(t *testing.T) {
 		t.Errorf("another origin received the user's header: %v", leaked)
 	}
 }
+
+// --auth-state localStorage is there before the page's scripts run, on the
+// target origin only.
+func TestRenderSetsLocalStorageOnTarget(t *testing.T) {
+	page := `<!doctype html><html><head><script>document.title = localStorage.getItem("sb-token") || "none"</script></head><body>x</body></html>`
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprint(w, page)
+	})
+	target := httptest.NewServer(handler)
+	defer target.Close()
+	other := httptest.NewServer(handler)
+	defer other.Close()
+
+	b := startBrowser(t, Options{TargetHost: strings.TrimPrefix(target.URL, "http://"), TargetScheme: "http", LocalStorage: map[string]string{"sb-token": "JWT-123"}, UserAgent: "vulngo/test"})
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	p, err := b.Render(ctx, target.URL+"/", RenderOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "JWT-123" {
+		t.Errorf("target page did not see the localStorage: title %q", p.Title)
+	}
+	p, err = b.Render(ctx, other.URL+"/", RenderOptions{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Title != "none" {
+		t.Errorf("another origin got the localStorage: title %q", p.Title)
+	}
+}

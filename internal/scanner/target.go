@@ -34,6 +34,11 @@ type Options struct {
 	// Headers are sent with every request (e.g. Authorization or Cookie to scan
 	// pages behind a login).
 	Headers map[string]string
+	// AuthStateFile is a Playwright storage state file: its cookies for the
+	// target join the Cookie header, its localStorage goes to the browser.
+	AuthStateFile string
+	// LocalStorage is set in the browser for the target origin only.
+	LocalStorage map[string]string
 	// Insecure skips certificate verification for content checks. Certificate
 	// problems are still reported by the TLS check.
 	Insecure bool
@@ -282,6 +287,31 @@ func NewTarget(raw string, opts Options) (*Target, error) {
 		resolve[strings.ToLower(k)] = v
 	}
 	opts.Resolve = resolve
+	if opts.AuthStateFile != "" {
+		st, err := LoadAuthState(opts.AuthStateFile, u, time.Now())
+		if err != nil {
+			return nil, err
+		}
+		headers := maps.Clone(opts.Headers)
+		if headers == nil {
+			headers = map[string]string{}
+		}
+		if st.Cookie != "" {
+			name := "Cookie"
+			for k := range headers {
+				if strings.EqualFold(k, "Cookie") {
+					name = k
+				}
+			}
+			if headers[name] != "" {
+				headers[name] += "; " + st.Cookie
+			} else {
+				headers[name] = st.Cookie
+			}
+		}
+		opts.Headers = headers
+		opts.LocalStorage = st.LocalStorage
+	}
 	t := &Target{URL: u, opts: opts, dialer: &net.Dialer{Timeout: opts.Timeout, KeepAlive: 30 * time.Second}}
 
 	transport := &http.Transport{
@@ -485,10 +515,7 @@ func (t *Target) Fetch(ctx context.Context, rawURL string, maxBody int64) (*Resp
 // SameOrigin reports whether u has the target's scheme, host and port: only
 // such requests carry the user's -H headers.
 func (t *Target) SameOrigin(u *url.URL) bool {
-	if u == nil || !strings.EqualFold(u.Scheme, t.URL.Scheme) || !strings.EqualFold(u.Hostname(), t.URL.Hostname()) {
-		return false
-	}
-	return effectivePort(u) == effectivePort(t.URL)
+	return u != nil && sameOriginURL(u, t.URL)
 }
 
 func effectivePort(u *url.URL) string {
@@ -625,6 +652,9 @@ func (t *Target) Pages() []string {
 // Authenticated reports whether the scan sends credentials (a Cookie,
 // Authorization or token header), i.e. the user scans behind a login.
 func (t *Target) Authenticated() bool {
+	if len(t.opts.LocalStorage) > 0 {
+		return true
+	}
 	for name := range t.opts.Headers {
 		if IsCredentialHeader(name) {
 			return true
@@ -676,6 +706,9 @@ func (t *Target) Insecure() bool { return t.opts.Insecure }
 
 // Headers returns a copy of the extra request headers (-H).
 func (t *Target) Headers() map[string]string { return maps.Clone(t.opts.Headers) }
+
+// LocalStorage returns a copy of the localStorage set for the target (--auth-state).
+func (t *Target) LocalStorage() map[string]string { return maps.Clone(t.opts.LocalStorage) }
 
 // ResolveMap returns a copy of the --resolve pins.
 func (t *Target) ResolveMap() map[string]string { return maps.Clone(t.opts.Resolve) }

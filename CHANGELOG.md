@@ -16,6 +16,10 @@ change flags or report fields.
 - `-H @file` reads headers from a file and `VULNGO_HEADERS` from the
   environment, so session cookies stay out of the command line and shell
   history; vulngo warns when a credential is typed on the command line.
+- `--auth-state` reads the storage state file Playwright saves after a login:
+  the target's unexpired cookies join the requests, its localStorage (where
+  many single-page apps keep their token) is set in the browser before the
+  page's scripts run. Nothing goes to other sites.
 
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.

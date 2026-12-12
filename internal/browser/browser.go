@@ -52,6 +52,7 @@ type Options struct {
 	TargetHost   string            // host[:port] that receives Headers
 	TargetScheme string            // and its scheme, so headers never go over plain HTTP to an HTTPS site
 	Headers      map[string]string // sent only to TargetHost
+	LocalStorage map[string]string // set before page scripts run, on the target origin only
 	Resolve      map[string]string // host:port -> IP, like curl --resolve
 	Insecure     bool              // accept invalid certificates
 	UserAgent    string            // appended to the browser's own user agent
@@ -441,6 +442,16 @@ func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (
 				return err
 			}
 		}
+		if len(b.opts.LocalStorage) > 0 && b.opts.TargetHost != "" {
+			scheme := b.opts.TargetScheme
+			if scheme == "" {
+				scheme = "https"
+			}
+			src := localStorageScript(strings.ToLower(scheme)+"://"+b.opts.TargetHost, b.opts.LocalStorage)
+			if _, err := cdp.Call(ctx, t, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: src}); err != nil {
+				return err
+			}
+		}
 		if _, err := cdp.Call(ctx, t, page.AddScriptToEvaluateOnNewDocument, page.AddScriptToEvaluateOnNewDocumentParams{Source: vitalsScript}); err != nil {
 			return err
 		}
@@ -825,4 +836,19 @@ type Image struct {
 	Top      int    `json:"top"` // distance from the top of the page
 	Lazy     bool   `json:"lazy"`
 	Hidden   bool   `json:"hidden"`
+}
+
+// localStorageScript sets the logged-in localStorage (--auth-state) before
+// the page's own scripts run, in documents of the target origin only. Keys the
+// page already has are kept, so a refreshed token is not overwritten.
+func localStorageScript(origin string, items map[string]string) string {
+	o, _ := json.Marshal(origin)
+	it, _ := json.Marshal(items)
+	return fmt.Sprintf(`(() => {
+  if (location.origin !== %s) return;
+  const items = %s;
+  for (const k of Object.keys(items)) {
+    try { if (localStorage.getItem(k) === null) localStorage.setItem(k, items[k]); } catch (e) {}
+  }
+})();`, o, it)
 }
