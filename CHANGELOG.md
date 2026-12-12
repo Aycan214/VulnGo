@@ -43,20 +43,16 @@ change flags or report fields.
   stays the default; tests fail if a rule or text lacks a translation.
 
 ### Distribution
-- Docker image `ghcr.io/aycan214/vulngo` (linux/amd64 and arm64) with
-  Chromium and git, so every check runs where no browser is installed; it
-  runs as a non-root user and works with `--read-only --tmpfs /tmp`. CI
-  builds it and scans the demo site from a read-only container.
+- GitHub Action `Aycan214/vulngo`: downloads the checked release for the
+  runner, scans the site and the checkout, keeps one pull request comment up
+  to date, uploads SARIF to code scanning, and fails at `fail-on` last. CI
+  tests it with `uses: ./`.
 
 ### Fixed
 - Repo mode reads the git history of a repository owned by another user
   (a folder mounted into a container, a WSL or network path) instead of
   reporting that git refused it; vulngo's git commands already disable
   everything a repository's config could run.
-- GitHub Action `Aycan214/vulngo`: downloads the checked release for the
-  runner, scans the site and the checkout, keeps one pull request comment up
-  to date, uploads SARIF to code scanning, and fails at `fail-on` last. CI
-  tests it with `uses: ./`.
 
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.

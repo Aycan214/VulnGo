@@ -108,47 +108,6 @@ jobs:
           ! grep -q "4eC39HqLyjWDarjtT1zdp7dc" smoke-repo/vulngo-report.json
           jq -e '.bomFormat == "CycloneDX" and ([.components[].purl] | index("pkg:npm/lodash@4.17.15"))' smoke-repo/bom.json
 
-  docker:
-    # The release image (Dockerfile) with a binary built here: Chromium must
-    # start as the non-root user in a read-only container, and every browser
-    # check must run.
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version: stable
-          check-latest: true
-
-      - name: Build the image
-        run: |
-          mkdir -p "$RUNNER_TEMP/ctx/linux/amd64"
-          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -o "$RUNNER_TEMP/ctx/linux/amd64/vulngo" .
-          cp Dockerfile "$RUNNER_TEMP/ctx/"
-          docker build -t vulngo:ci "$RUNNER_TEMP/ctx"
-
-      - name: Scan the demo app from a read-only container
-        run: |
-          go build -o "$RUNNER_TEMP/demo-app" ./examples/vulnerable-app
-          "$RUNNER_TEMP/demo-app" &
-          for i in $(seq 1 50); do
-            curl -fs -o /dev/null http://127.0.0.1:8088/ && break
-            sleep 0.2
-          done
-          docker run --rm vulngo:ci --version
-          docker run --rm --network host --read-only --tmpfs /tmp vulngo:ci \
-            http://127.0.0.1:8088 --only vitals,contrast,wcag,keyboard,runtime,headers \
-            --output-format json --output-file - > docker.json
-          jq -e '[.checks[] | select(.status != "ok")] | length == 0' docker.json
-          jq -e '.checks[] | select(.id == "vitals") | .status == "ok"' docker.json
-          jq -e '[.findings[].rule_id] | index("contrast.text") and index("headers.csp-missing")' docker.json
-          # A mounted repository belongs to another user than the container's:
-          # git must still read its history.
-          docker run --rm --read-only --tmpfs /tmp -v "$PWD:/work/repo:ro" vulngo:ci \
-            repo /work/repo --only history,secrets --offline --output-format json --output-file - > docker-repo.json
-          jq -e '[.checks[] | select(.status != "ok")] | length == 0' docker-repo.json
-
   action:
     # The GitHub Action (action.yml) itself, with a binary built here.
     runs-on: ubuntu-latest

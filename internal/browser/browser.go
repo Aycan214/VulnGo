@@ -858,8 +858,9 @@ func localStorageScript(origin string, items map[string]string) string {
 })();`, o, it)
 }
 
-// inContainer reports whether vulngo runs in a container: its own image sets
-// VULNGO_CONTAINER=1; Docker and Podman leave a marker file.
+// inContainer reports whether vulngo runs in a container (a CI job image, for
+// example): Docker and Podman leave a marker file, and VULNGO_CONTAINER=1
+// says so for other runtimes.
 func inContainer() bool {
 	if os.Getenv("VULNGO_CONTAINER") == "1" {
 		return true

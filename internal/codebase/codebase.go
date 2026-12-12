@@ -382,8 +382,8 @@ func splitNul(b []byte) []string {
 // the repository's own config: an untrusted repository must not execute code
 // when vulngo reads it. (Diffs also pass --no-ext-diff --no-textconv.) With
 // that in place git's ownership guard adds nothing, so safe.directory lets
-// vulngo read a repository owned by another user: a folder mounted into the
-// Docker image, a WSL or network path.
+// vulngo read a repository owned by another user: a folder mounted into a
+// container, a WSL or network path.
 var gitSafety = []string{
 	"-c", "core.fsmonitor=false", "-c", "core.hooksPath=" + os.DevNull, "-c", "core.pager=cat",
 	"-c", "diff.external=", "-c", "core.sshCommand=false", "-c", "protocol.allow=never",

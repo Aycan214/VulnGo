@@ -7,7 +7,6 @@ on:
 
 permissions:
   contents: write
-  packages: write # the Docker image on ghcr.io
 
 jobs:
   release:
@@ -25,19 +24,6 @@ jobs:
           # standard-library security fix (go.mod only sets the minimum).
           go-version: stable
           check-latest: true
-
-      - name: Set up QEMU (arm64 image)
-        uses: docker/setup-qemu-action@v4
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Log in to the GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Release notes from CHANGELOG.md
         run: |

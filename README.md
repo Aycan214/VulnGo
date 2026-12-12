@@ -32,7 +32,6 @@ accessibility, performance, email/domain and the code itself, then gives a
 ## What's New in `v0.2.0`
 
 - **GitHub Action:** `uses: Aycan214/vulngo@v0.2.0` scans your staging site and the pull request's code, keeps one PR comment with the score up to date and puts the findings on the changed lines.
-- **Docker image with Chromium:** `ghcr.io/aycan214/vulngo` runs every check on servers and in GitLab CI or any other system without a browser.
 - **Scan behind a login, safely:** `--auth-state` reads the file Playwright saves after logging in; secrets can come from a file or `VULNGO_HEADERS` instead of the command line; the session goes only to your site, and reports of logged-in scans are marked confidential without screenshots.
 - **Fixes for your stack:** vulngo detects Next.js, Laravel, Django, Express, Nginx, Vercel and more, and shows the exact setting to change.
 - **Deeper scans:** hash-router single-page apps (`/#/pricing`) are crawled in the browser; repo mode compares your OpenAPI spec with the routes in the code.
@@ -158,24 +157,6 @@ To run `vulngo` from any folder, put it on your `PATH`: on macOS and Linux
 `sudo mv vulngo /usr/local/bin/`; on Windows copy `vulngo.exe` to a folder such
 as `C:\Users\<you>\bin` and add that folder to the user `Path` (Settings →
 System → About → Advanced system settings → Environment Variables).
-
-### Or run it with Docker
-
-The image has Chromium and git inside, so every check runs on servers and CI
-systems without a browser (Linux, amd64 and arm64):
-
-```bash
-docker run --rm ghcr.io/aycan214/vulngo https://staging.example.com
-
-# Reports in the current folder, the repository scanned too, from a clean,
-# read-only container every time
-docker run --rm --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
-  -v "$PWD:/work" ghcr.io/aycan214/vulngo \
-  https://staging.example.com --repo . --output-format html --output-dir reports
-```
-
-Inside the container Chrome's own sandbox can't start, so vulngo turns it off
-there; the container, thrown away after the scan, is the isolation.
 
 ### Or build from source
 
@@ -616,20 +597,25 @@ Inputs: `url`, `repo` (default `auto`: the checkout when there is one),
 
 ### GitLab CI and other systems
 
-Use the Docker image, which has Chromium inside, so every check runs:
+Download the Linux binary from the release and install Chromium from the
+distribution's packages, so the browser checks run too:
 
 ```yaml
 # .gitlab-ci.yml
 launch-preflight:
-  image:
-    name: ghcr.io/aycan214/vulngo:v0.2.0
-    entrypoint: [""]
+  image: debian:stable-slim
   script:
-    - vulngo "$STAGING_URL" --repo . --fail-on high --output-format json,markdown,html
+    - apt-get update && apt-get install -y --no-install-recommends chromium git ca-certificates curl
+    - curl -fsSL https://github.com/Aycan214/vulngo/releases/download/v0.2.0/vulngo_0.2.0_linux_amd64.tar.gz | tar -xz vulngo
+    - ./vulngo "$STAGING_URL" --repo . --fail-on high --output-format json,markdown,html
   artifacts:
     when: always
     paths: [vulngo-reports/]
 ```
+
+Inside a container vulngo starts Chromium without its own sandbox (the
+container isolates it). To skip the browser checks instead, add
+`--browser off`.
 
 When `GITHUB_STEP_SUMMARY` is set, vulngo also writes a Markdown summary to the
 job page automatically.
