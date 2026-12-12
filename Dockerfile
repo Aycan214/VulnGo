@@ -18,6 +18,9 @@ COPY $TARGETPLATFORM/vulngo /usr/local/bin/vulngo
 # isolation instead: run it with --rm, as this non-root user, and ideally
 # with --read-only --tmpfs /tmp so every scan starts from a clean slate.
 ENV VULNGO_CONTAINER=1
+# Chrome's crash reporter needs a writable config folder or Chrome won't
+# start; with --read-only only /tmp (a tmpfs) is writable.
+ENV XDG_CONFIG_HOME=/tmp/.config XDG_CACHE_HOME=/tmp/.cache
 USER vulngo
 WORKDIR /work
 ENTRYPOINT ["vulngo"]

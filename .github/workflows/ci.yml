@@ -143,6 +143,11 @@ jobs:
           jq -e '[.checks[] | select(.status != "ok")] | length == 0' docker.json
           jq -e '.checks[] | select(.id == "vitals") | .status == "ok"' docker.json
           jq -e '[.findings[].rule_id] | index("contrast.text") and index("headers.csp-missing")' docker.json
+          # A mounted repository belongs to another user than the container's:
+          # git must still read its history.
+          docker run --rm --read-only --tmpfs /tmp -v "$PWD:/work/repo:ro" vulngo:ci \
+            repo /work/repo --only history,secrets --offline --output-format json --output-file - > docker-repo.json
+          jq -e '[.checks[] | select(.status != "ok")] | length == 0' docker-repo.json
 
   action:
     # The GitHub Action (action.yml) itself, with a binary built here.
