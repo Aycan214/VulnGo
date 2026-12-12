@@ -1,7 +1,7 @@
 package scanner
 
 import (
-	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"math"
 )
 
@@ -29,23 +29,23 @@ var AllCategories = []Category{CategorySecurity, CategoryCode, CategoryPrivacy, 
 func (c Category) Label() string {
 	switch c {
 	case CategoryPerformance:
-		return "Performance"
+		return i18n.T("Performance")
 	case CategorySEO:
-		return "SEO & sharing"
+		return i18n.T("SEO & sharing")
 	case CategoryQuality:
-		return "Content & links"
+		return i18n.T("Content & links")
 	case CategoryAccessibility:
-		return "Accessibility"
+		return i18n.T("Accessibility")
 	case CategoryMobile:
-		return "Mobile & visual"
+		return i18n.T("Mobile & visual")
 	case CategoryPrivacy:
-		return "Privacy & consent"
+		return i18n.T("Privacy & consent")
 	case CategoryDomain:
-		return "Email & domain"
+		return i18n.T("Email & domain")
 	case CategoryCode:
-		return "Code & dependencies"
+		return i18n.T("Code & dependencies")
 	default:
-		return "Security"
+		return i18n.T("Security")
 	}
 }
 
@@ -99,13 +99,13 @@ const (
 func (v Verdict) Label() string {
 	switch v {
 	case VerdictReady:
-		return "READY"
+		return i18n.T("READY")
 	case VerdictNeedsWork:
-		return "NEEDS WORK"
+		return i18n.T("NEEDS WORK")
 	case VerdictNotReady:
-		return "NOT READY"
+		return i18n.T("NOT READY")
 	default:
-		return "INCOMPLETE"
+		return i18n.T("INCOMPLETE")
 	}
 }
 
@@ -177,19 +177,19 @@ func ComputeReadiness(r *Report) Readiness {
 	failed := len(r.FailedChecks())
 	switch {
 	case r.Interrupted:
-		out.Verdict, out.Reason = VerdictIncomplete, "the scan was interrupted, so the score covers only part of the site"
+		out.Verdict, out.Reason = VerdictIncomplete, i18n.T("the scan was interrupted, so the score covers only part of the site")
 	case failed > 0:
-		out.Verdict, out.Reason = VerdictIncomplete, fmt.Sprintf("%d check(s) could not run, so the score is not reliable", failed)
+		out.Verdict, out.Reason = VerdictIncomplete, i18n.Tf("%d check(s) could not run, so the score is not reliable", failed)
 	case critical > 0:
-		out.Verdict, out.Reason = VerdictNotReady, fmt.Sprintf("%d critical issue(s) must be fixed before launch", critical)
+		out.Verdict, out.Reason = VerdictNotReady, i18n.Tf("%d critical issue(s) must be fixed before launch", critical)
 	case out.Score < 50:
-		out.Verdict, out.Reason = VerdictNotReady, "too many issues for a safe launch"
+		out.Verdict, out.Reason = VerdictNotReady, i18n.T("too many issues for a safe launch")
 	case high > 0:
-		out.Verdict, out.Reason = VerdictNeedsWork, fmt.Sprintf("%d high-severity issue(s) should be fixed before launch", high)
+		out.Verdict, out.Reason = VerdictNeedsWork, i18n.Tf("%d high-severity issue(s) should be fixed before launch", high)
 	case out.Score < 80:
-		out.Verdict, out.Reason = VerdictNeedsWork, "several medium/low issues to clean up"
+		out.Verdict, out.Reason = VerdictNeedsWork, i18n.T("several medium/low issues to clean up")
 	default:
-		out.Verdict, out.Reason = VerdictReady, "no blocking issues found by the selected checks"
+		out.Verdict, out.Reason = VerdictReady, i18n.T("no blocking issues found by the selected checks")
 	}
 	return out
 }

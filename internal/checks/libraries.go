@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -214,7 +215,7 @@ func assessLibrary(d detection) (scanner.Finding, bool) {
 		// Upgrade target first: evidence is truncated in reports.
 		f := scanner.NewFinding(ruleVulnerableLibrary, d.source,
 			fmt.Sprintf("%s %s (upgrade to %s): %s", d.lib.name, d.version, d.lib.fixed, strings.Join(ids, "; ")), d.lib.name)
-		f.Title = fmt.Sprintf("%s %s has known vulnerabilities", d.lib.name, d.version)
+		f.Title = i18n.Tf("%s %s has known vulnerabilities", d.lib.name, d.version)
 		f.Severity = sev
 		for _, id := range cvePattern.FindAllString(strings.Join(ids, " "), 3) {
 			f.References = append(f.References, "https://nvd.nist.gov/vuln/detail/"+id)
@@ -223,7 +224,7 @@ func assessLibrary(d detection) (scanner.Finding, bool) {
 	}
 	if d.lib.eolBelow != "" && compareVersions(d.version, d.lib.eolBelow) < 0 {
 		f := scanner.NewFinding(ruleEOLLibrary, d.source, fmt.Sprintf("%s %s in %s: %s", d.lib.name, d.version, where, d.lib.eolNote), d.lib.name)
-		f.Title = fmt.Sprintf("%s %s is end of life", d.lib.name, d.version)
+		f.Title = i18n.Tf("%s %s is end of life", d.lib.name, d.version)
 		return f, true
 	}
 	return scanner.Finding{}, false

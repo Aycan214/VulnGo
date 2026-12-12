@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -313,7 +314,7 @@ func (secretsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 		seen[key] = true
 		f := scanner.NewCodeFinding(ruleSecretHardcoded, s.file.Path, s.line, s.hit.name+": "+s.hit.masked+fileNote(r, s.file), s.hit.name+"|"+s.hit.masked)
 		f.Severity = s.hit.severity
-		f.Title = s.hit.name + " in the source code"
+		f.Title = i18n.Tf("%s in the source code", s.hit.name)
 		if s.file.Test && f.Severity > scanner.SeverityLow {
 			f.Severity = scanner.SeverityLow
 		}
@@ -518,7 +519,7 @@ func (historyCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 	var findings []scanner.Finding
 	for _, h := range found {
 		f := scanner.NewCodeFinding(ruleHistorySecret, h.file, 0, fmt.Sprintf("%s: %s, added in commit %s (%s)", h.hit.name, h.hit.masked, h.commit, h.date), h.hit.name+"|"+h.hit.masked)
-		f.Title = h.hit.name + " in the git history"
+		f.Title = i18n.Tf("%s in the git history", h.hit.name)
 		f.Severity = min(h.hit.severity, scanner.SeverityHigh)
 		if codebase.IsTestPath(h.file) {
 			f.Severity = scanner.SeverityLow

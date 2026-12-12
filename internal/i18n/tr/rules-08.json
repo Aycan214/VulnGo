@@ -1,0 +1,164 @@
+{
+ "rules": {
+  "quality.broken-link": {
+   "title": "Sayfa var olmayan sayfalara link veriyor",
+   "description": "Sayfadaki linkler 404 veya sunucu hatası sayfalarına gidiyor. Ziyaretçiler çıkmaza giriyor ve arama motorları bakımsız bir site görüyor.",
+   "remediation": "Linkleri düzeltin veya kaldırın ya da eski URL'lerden yeni yerlerine yönlendirme ekleyin."
+  },
+  "quality.broken-asset": {
+   "title": "Sayfa yüklenemeyen dosyalar yüklüyor",
+   "description": "Sayfanın kullandığı betikler, stil dosyaları veya görseller hata döndürüyor; sayfanın bazı kısımları eksik, stilsiz ya da çalışmıyor.",
+   "remediation": "Derleme çıktısını ve yayını kontrol edin: kullanılan dosyalar aynı yollarla yüklenmiş olmalı (hash'li dosya adlarına ve base path'lere dikkat edin)."
+  },
+  "quality.mixed-content": {
+   "title": "HTTPS sayfası HTTP üzerinden kaynak yüklüyor",
+   "description": "Sayfa HTTPS ile sunuluyor ama http:// kaynaklara başvuruyor. Tarayıcılar güvensiz betikleri, çerçeveleri ve stil dosyalarını engeller (sayfa bozulur) ve güvensiz görseller için uyarı verir.",
+   "remediation": "Her kaynağı https:// ile yükleyin (ya da protokolden bağımsız/göreli URL kullanın) ve `Content-Security-Policy: upgrade-insecure-requests`'i değerlendirin."
+  },
+  "quality.dev-reference": {
+   "title": "Canlı kod yerel veya staging bir sunucuyu gösteriyor",
+   "description": "Sayfa veya JavaScript'i localhost ya da bir staging ortamının URL'lerini içeriyor; genellikle derleme zamanında gömülmüş bir API temel URL'si. Bu çağrılar gerçek ziyaretçiler için başarısız olur ya da verilerini yanlış ortama gönderir.",
+   "remediation": "Ortama özel URL'leri derleme/yayın zamanında ayarlayın (örn. canlı ortamda VITE_API_URL / NEXT_PUBLIC_API_URL) ve yeniden derleyin."
+  },
+  "quality.placeholder-text": {
+   "title": "Sayfada yer tutucu metin kalmış",
+   "description": "Sayfada tasarım veya şablon aşamasından kalma \"lorem ipsum\" dolgu metni hâlâ duruyor.",
+   "remediation": "Yayından önce yer tutucu metni gerçek içerikle değiştirin."
+  },
+  "content.default-title": {
+   "title": "Sitede başlangıç şablonu metni kalmış",
+   "description": "Bir sayfa hâlâ bir başlangıç şablonunun veya web sunucusunun varsayılan başlığını, açıklamasını veya simgesini taşıyor (\"Create Next App\", \"Vite + React\", \"React App\", \"Just another WordPress site\", \"Welcome to nginx!\"). Bu, tarayıcı sekmelerinde, arama sonuçlarında ve link önizlemelerinde görünür ve site bitmemiş görünür.",
+   "remediation": "Kendi başlığınızı, meta açıklamanızı ve favicon'unuzu ayarlayın (Next.js: kök layout'taki `metadata`; Vite/CRA: `index.html` ve `public/`; WordPress: Ayarlar → Genel → Slogan)."
+  },
+  "content.test-content": {
+   "title": "Sitede test veya sahte içerik",
+   "description": "Sayfalarda test verisine veya geliştirme sırasında bırakılmış notlara benzeyen metinler var (\"test product\", \"deneme ürünü\", \"asdf\", \"TODO:\").",
+   "remediation": "Yayından önce test ürünlerini, sayfalarını ve geliştirici notlarını kaldırın ve veritabanında başlangıç (seed) verisi olup olmadığını kontrol edin."
+  },
+  "content.copyright-year": {
+   "title": "Telif hakkı yılı eski görünüyor",
+   "description": "Sitedeki en yeni telif hakkı yılı geçmişte kalmış; site bakımsız görünüyor.",
+   "remediation": "Geçerli yılı otomatik yazdırın, örn. `© 2019–{geçerli yıl}`."
+  },
+  "content.contact-missing": {
+   "title": "İletişim bilgisi bulunamadı",
+   "description": "Taranan sayfaların hiçbiri bir e-posta adresi, telefon numarası veya iletişim sayfası göstermiyor. Soru sormak veya satın almak isteyen ziyaretçilerin size ulaşma yolu yok; online mağazaların satıcı iletişim bilgilerini göstermesi çoğu ülkede (Türkiye ve AB dahil) yasal zorunluluktur.",
+   "remediation": "Alt bilgiden link verilen, e-posta adresi, telefon numarası ve (mağazalar için) şirketin ticaret unvanı ile adresini içeren bir iletişim sayfası ekleyin."
+  },
+  "content.external-broken-links": {
+   "title": "Başka sitelere giden linkler kırık",
+   "description": "Diğer web sitelerine giden linkler 404/410, bir sunucu hatası döndürüyor ya da artık var olmayan bir alan adını gösteriyor. Kırık dış linkler ziyaretçileri yorar ve ihmal edilmiş görünür.",
+   "remediation": "Kanıtta listelenen linkleri güncelleyin veya kaldırın."
+  },
+  "content.payment-test-mode": {
+   "title": "Ödemeler hâlâ test modunda",
+   "description": "Site bir ödeme sağlayıcısının test anahtarlarını veya sandbox'ını yüklüyor (Stripe pk_test_, iyzico sandbox, PayPal sandbox, Braintree, Square, Razorpay, Paddle, Checkout.com, Klarna playground). Ödeme sayfası normal görünür ve test kartları geçer, ama hiçbir gerçek ödeme alınmaz.",
+   "remediation": "Canlı derlemeyi canlı anahtarlara ve canlı uç noktalara geçirin (genellikle STRIPE_PUBLISHABLE_KEY veya IYZICO_BASE_URL gibi bir ortam değişkeni), yayına alın ve baştan sona gerçek bir sipariş verin."
+  },
+  "content.form-spam": {
+   "title": "Spam koruması olmayan herkese açık formlar",
+   "description": "İletişim, kayıt, yorum veya bülten formlarında CAPTCHA (reCAPTCHA, hCaptcha, Turnstile) ve honeypot alanı yok. Botlar yeni siteleri günler içinde bulur: gelen kutusu spam'le, veritabanı sahte hesaplarla dolar; bülten veya onay e-postası yabancılara posta göndermek için kötüye kullanılabilir ve bu gönderim itibarınızı zedeler.",
+   "remediation": "Cloudflare Turnstile veya reCAPTCHA v3 gibi görünmez bir kontrol ya da en azından bir honeypot alanı ve gönderim zamanı kontrolü ekleyin, uç noktaya hız sınırı koyun. Sunucu spam'i zaten süzüyorsa (Akismet, hız sınırı) bu bulguyu kabul edebilirsiniz."
+  },
+  "endpoints.inventory": {
+   "title": "Sitenin kullandığı API uç noktaları",
+   "description": "vulngo'nun sayfaların isteklerinde, JavaScript paketlerinde, formlarda ve herkese açık API dokümantasyonunda bulduğu API adresleri. Her biri internetten erişilebilir ve hatalı girdiyi ve hataları güvenle karşılamalıdır.",
+   "remediation": "Listenin herkese açık olmasını beklediğiniz şeylerle eşleştiğini ve her uç noktanın gereken yerde kimlik doğrulama istediğini kontrol edin."
+  },
+  "endpoints.server-error": {
+   "title": "Uç noktalar beklenmedik girdide çöküyor",
+   "description": "Bir uç nokta zararsız, hatalı biçimli bir isteğe (ID yerine bir kelime gibi) 500 (veya başka bir sunucu hatası) ile cevap veriyor. Uygulamanın bu durum için genel bir hata yönetimi yok: iç ayrıntıları sızdırabilir, logları doldurabilir ve yanlış yazan veya eski linkleri takip eden gerçek ziyaretçiler için çalışmayabilir.",
+   "remediation": "Parametreleri doğrulayıp 400/404 döndürün ve hatayı loglayıp genel bir mesaj döndüren global bir hata yakalayıcı ekleyin (Express error middleware, Next.js error.tsx, Laravel'in exception handler'ı, Django/FastAPI exception handler'ları, Go'da recover middleware)."
+  },
+  "endpoints.html-errors": {
+   "title": "JSON API hatalara HTML sayfalarıyla cevap veriyor",
+   "description": "Normalde JSON döndüren bir uç nokta hatalara bir HTML sayfasıyla (çoğu zaman framework'ün veya web sunucusunun varsayılanı) cevap veriyor. API istemcileri hatayı ayrıştıramaz ve sayfa sunucu yazılımını ortaya çıkarabilir.",
+   "remediation": "API rotalarından doğru durum koduyla JSON hatalar döndürün (örn. `{\"error\": \"not found\"}`); web sunucusunu API hata gövdelerini değiştirmeyecek şekilde ayarlayın."
+  },
+  "endpoints.api-soft-404": {
+   "title": "Bilinmeyen API rotaları 200 döndürüyor",
+   "description": "API önekinin altında uydurulmuş bir adres 404 yerine 200 döndürüyor; istemciler ve izleme araçları bir yazım hatasını veya kaldırılmış bir uç noktayı çalışan bir uç noktadan ayırt edemiyor.",
+   "remediation": "API öneki için her şeyi yakalayan bir 404 yakalayıcı ekleyin."
+  },
+  "endpoints.form-action-missing": {
+   "title": "Bir form var olmayan bir adrese gönderiyor",
+   "description": "Bir formun action'ı 404 döndüren bir betik dosyasını ya da var olmayan bir sunucu adını gösteriyor; ziyaretçilerin gönderdiği her şey (iletişim talepleri, siparişler, kayıtlar) kayboluyor.",
+   "remediation": "Formun action URL'sini düzeltin ve yayından önce her formu canlı derlemede bir kez test edin."
+  },
+  "endpoints.default-404": {
+   "title": "404 sayfası web sunucusunun varsayılanı",
+   "description": "Olmayan sayfalar web sunucusunun veya framework'ün çıplak varsayılan hata sayfasını gösteriyor (nginx, Apache, IIS, Express \"Cannot GET\"). Ziyaretçilere siteye dönüş yolu sunmuyor ve sunucu yazılımını ortaya çıkarıyor.",
+   "remediation": "Sitenizin düzeniyle, bir arama kutusu veya ana bölümlere linkler içeren özel bir 404 sayfası ekleyin ve 404 durum kodunu koruyun."
+  },
+  "endpoints.error-monitoring-missing": {
+   "title": "Hata izleme bulunamadı",
+   "description": "Hiçbir ön yüz hata izleme aracı (Sentry, Bugsnag, Rollbar, Datadog, LogRocket, New Relic…) bulunamadı. Yayından sonra ziyaretçilerin karşılaştığı JavaScript hataları, biri şikâyet edene kadar görünmez kalır. (Sunucu tarafı izleme dışarıdan görünmez.)",
+   "remediation": "Yayından önce hata izleme ekleyin; çoğu servisin ücretsiz katmanı ve tek satırlık bir tarayıcı kodu var."
+  },
+  "runtime.js-errors": {
+   "title": "Sayfa yüklenirken JavaScript hataları",
+   "description": "Sayfa gerçek bir tarayıcıda yüklenirken betikler hata fırlatıyor. Yakalanmamış hatalar çoğu zaman ziyaretçiler şikâyet edene kadar kimsenin fark etmediği bozuk bir menü, form, ödeme veya izleme kurulumu demektir.",
+   "remediation": "Sayfayı tarayıcının geliştirici araçlarıyla açın (Console sekmesi), listelenen hataları düzeltin ve yayından önce hata izleme ekleyin (Sentry, Bugsnag, hosting sağlayıcınızın logları)."
+  },
+  "runtime.failed-requests": {
+   "title": "Sayfanın yaptığı istekler başarısız oluyor",
+   "description": "Sayfanın tarayıcıda çalışırken yüklediği API çağrıları, betikler veya fontlar başarısız oluyor (hata durumu, CORS veya ağ hataları). Bunlara bağlı sayfa bölümleri boş ya da bozuk kalıyor.",
+   "remediation": "Başarısız URL'leri kontrol edin: canlı ortamda yanlış API temel URL'si, eksik CORS başlıkları, yayından sonra silinmiş parçalar (eski parçaları bir süre sunmaya devam edin) ya da artık kullanmadığınız bir üçüncü taraf servis."
+  },
+  "domain.spf-missing": {
+   "title": "SPF kaydı yok: herkes bu alan adı adına e-posta gönderebilir",
+   "description": "SPF olmadan alıcı posta sunucuları, alan adı adına hangi sunucuların e-posta gönderebileceğini bilemez. Sizden geliyormuş gibi görünen oltalama e-postaları kolaylaşır ve kendi e-postalarınız (kayıt, şifre sıfırlama) spam'e düşmeye daha yatkın olur.",
+   "remediation": "`v=spf1 include:_spf.posta-saglayiciniz.com -all` gibi bir TXT kaydı yayınlayın. Alan adı hiç e-posta göndermiyorsa: `v=spf1 -all`."
+  },
+  "domain.spf-weak": {
+   "title": "SPF kaydı alan adını korumuyor",
+   "description": "SPF kaydı herhangi bir sunucunun posta göndermesine izin veriyor (`+all`), sonucu nötr bırakıyor (`?all`), `all` kuralı yok ya da birden fazla kez var (bu da SPF'i geçersiz kılar).",
+   "remediation": "Tam olarak bir SPF TXT kaydı tutun ve `~all` (soft fail) ya da `-all` (fail) ile bitirin."
+  },
+  "domain.dmarc-missing": {
+   "title": "DMARC politikası yok",
+   "description": "DMARC, alıcılara SPF/DKIM'den geçemeyen postayla ne yapacaklarını söyler ve size raporlar gönderir. Gmail ve Yahoo toplu gönderenlerden bunu ister; olmadan sahte postalar teslim edilir.",
+   "remediation": "İzleme politikasıyla başlayın: `_dmarc.alan-adiniz` TXT kaydı = `v=DMARC1; p=none; rua=mailto:dmarc@alan-adiniz`, sonra `p=quarantine` veya `p=reject`'e geçin."
+  },
+  "domain.dmarc-monitor-only": {
+   "title": "DMARC politikası yalnızca izliyor (p=none)",
+   "description": "`p=none` raporları toplar ama sahte postaları yine teslim eder. Doğru ilk adımdır, son durum değildir.",
+   "remediation": "Raporlar meşru gönderenlerinizin geçtiğini gösterince `p=quarantine`'e, sonra `p=reject`'e geçin."
+  },
+  "domain.mx-missing": {
+   "title": "Alan adı e-posta alamıyor",
+   "description": "MX kaydı yok; kayıt veya iletişim e-postalarınıza verilen cevaplar (ve support@ veya security@ gibi adresler) geri döner.",
+   "remediation": "Bu alan adında posta almak istiyorsanız posta sağlayıcınızdan MX kayıtlarını ekleyin."
+  },
+  "domain.expiring": {
+   "title": "Alan adı kaydının süresi yakında doluyor",
+   "description": "Alan adı kaydının süresi dolduğunda site ve e-postası çalışmaz hale gelir ve ad başkası tarafından satın alınabilir.",
+   "remediation": "Alan adını yenileyin ve kayıt firmanızda otomatik yenilemeyi açın; ödeme yönteminin ve iletişim e-postasının güncel olduğundan emin olun."
+  },
+  "domain.dkim-not-found": {
+   "title": "DKIM anahtarı bulunamadı",
+   "description": "DKIM giden postayı imzalar; alıcılar onun gerçekten sizden geldiğini doğrulayabilir. Gmail ve Yahoo toplu gönderenlerden bunu ister. DKIM anahtarları posta sağlayıcısının seçtiği bir selector altında durur; dışarıdan yalnızca yaygın selector'lar kontrol edilebilir.",
+   "remediation": "Posta sağlayıcınızda DKIM imzalamayı açın (Google Workspace, Microsoft 365, bülten ve işlem e-postası servisleriniz) ve verdiği TXT/CNAME kayıtlarını yayınlayın."
+  },
+  "domain.caa-missing": {
+   "title": "CAA kaydı yok",
+   "description": "CAA kaydı, alan adı için sertifika verebilecek sertifika otoritelerini listeler. Olmadığında herhangi bir otorite sertifika verebilir; bu da yanlış verilmiş sertifika ihtimalini artırır.",
+   "remediation": "Kullandığınız otorite için bir CAA kaydı ekleyin, örn. `example.com. CAA 0 issue \"letsencrypt.org\"` (CDN'inizinki dahil kullandığınız her otoriteyi ekleyin)."
+  },
+  "domain.dnssec-missing": {
+   "title": "DNSSEC açık değil",
+   "description": "DNSSEC DNS cevaplarını imzalar; çözümleyiciler sahte kayıtları fark edebilir (DNS spoofing / cache poisoning). Birçok kayıt firması bunu tek tıkla açar.",
+   "remediation": "DNS sağlayıcınızda DNSSEC'i açın ve DS kaydını kayıt firmanızda yayınlayın (ikisi aynı şirketse çoğu zaman otomatiktir)."
+  },
+  "domain.mail-tls": {
+   "title": "Gelen posta şifrelemesi zorunlu değil (MTA-STS / TLS-RPT)",
+   "description": "Alan adı e-posta alıyor ama bir MTA-STS politikası (diğer posta sunucularına yalnızca doğrulanmış TLS ile teslim etmelerini söyler) ya da bir TLS-RPT adresi (teslim sorunlarını bildirdikleri yer) yayınlamıyor. Bunlar olmadan size gelen posta yolda düz metne düşürülebilir.",
+   "remediation": "Bir _mta-sts TXT kaydı ve https://mta-sts.<alan-adı>/.well-known/mta-sts.txt adresinde bir politika dosyası (mode: testing ile başlayın) ve rua= raporlama adresli bir _smtp._tls TXT kaydı yayınlayın."
+  },
+  "domain.bimi": {
+   "title": "Gelen kutularında logonuz için BIMI kaydı yok",
+   "description": "DMARC zorunlu hale getirilmiş; alan adı bir BIMI kaydıyla Gmail, Apple Mail ve Yahoo'da e-postalarının yanında logosunu gösterebilir. Bu, postanızı tanınır kılar ve taklit edilmesini zorlaştırır.",
+   "remediation": "SVG Tiny PS formatında bir logoyla default._bimi TXT \"v=BIMI1; l=https://.../logo.svg\" kaydı yayınlayın (Gmail ayrıca doğrulanmış marka sertifikası ister)."
+  }
+ }
+}

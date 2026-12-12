@@ -1,0 +1,119 @@
+{
+ "rules": {
+  "dbrules.firebase-open": {
+   "title": "Firebase kuralları herkesin veriye erişmesine izin veriyor",
+   "description": "Firestore, Realtime Database veya Storage kuralları hiçbir koşul olmadan okuma veya yazmaya izin veriyor. Proje ID'sine sahip olan herkes (web uygulamanızın kodunda yazıyor) giriş yapmadan verileri indirebilir, değiştirebilir veya silebilir.",
+   "remediation": "Her kuralda kimlik doğrulama isteyin ve sahipliği kontrol edin (allow read, write: if request.auth != null && request.auth.uid == userId), her koleksiyonun yalnızca ihtiyaç duyduğu işlemlere izin verin ve kuralları Firebase emülatörüyle test edin."
+  },
+  "dbrules.firebase-test-mode": {
+   "title": "Firebase kuralları hâlâ test modunda",
+   "description": "Kurallar \"test modu\" şablonu: bir tarihe kadar her şey açık (request.time < timestamp.date(...)). O tarihe kadar herkes tüm verileri okuyup yazabilir; sonrasında uygulama çalışmaz hale gelir.",
+   "remediation": "Yayından önce test modu kurallarını gerçek kurallarla değiştirin: kimlik doğrulama artı kullanıcı ve koleksiyon bazında koşullar."
+  },
+  "dbrules.firebase-any-user": {
+   "title": "Oturum açmış her kullanıcı tüm verilere erişebiliyor",
+   "description": "Her belgedeki bir kural yalnızca request.auth != null kontrolü yapıyor. Her hesap (anonim girişle her ziyaretçi) diğer tüm kullanıcıların verilerini okuyup değiştirebilir.",
+   "remediation": "Kuralda koleksiyon bazında sahipliği kontrol edin (request.auth.uid == resource.data.ownerId ya da belge ID'si)."
+  },
+  "dbrules.supabase-no-rls": {
+   "title": "Row level security olmayan Supabase tablosu",
+   "description": "public şemadaki bir tablo row level security açılmadan oluşturulmuş (ya da RLS kapatılmış). Supabase public tabloları web uygulamasıyla gelen anon anahtarla API'si üzerinden açar; herkes her satırı okuyup değiştirebilir.",
+   "remediation": "Her public tablo için alter table <ad> enable row level security; çalıştırın ve her rolün yalnızca ihtiyacına izin veren politikalar ekleyin (örn. using (auth.uid() = user_id))."
+  },
+  "dbrules.supabase-open-policy": {
+   "title": "Supabase politikası herkese izin veriyor",
+   "description": "Bir row level security politikası koşul olarak true kullanıyor; anonimler dahil her ziyaretçiye uygulanıyor. Güncelleme ve silmelerde bu, herkesin satırları değiştirebileceği veya silebileceği anlamına gelir.",
+   "remediation": "auth.uid() = user_id gibi gerçek bir koşul kullanın ve mümkünse politikayı authenticated rolüyle sınırlayın (to authenticated)."
+  },
+  "input.no-validation": {
+   "title": "Girdi doğrulama kütüphanesi yok",
+   "description": "Kod istek gövdelerini okuyor ama proje hiçbir doğrulama kütüphanesi veya framework doğrulaması kullanmıyor. Kontrol edilmeyen girdi çökmelere, veritabanında yanlış veriye yol açar ve injection saldırılarının giriş kapısıdır.",
+   "remediation": "Her istek gövdesini bir şemaya göre doğrulayın: Node'da zod, joi, yup veya class-validator; Python'da pydantic veya Django form/serializer'ları; Laravel'de $request->validate / FormRequest; Go'da go-playground/validator veya binding etiketleri."
+  },
+  "input.upload-no-limit": {
+   "title": "Boyut sınırı olmayan dosya yükleme",
+   "description": "Dosya yüklemeleri bir azami boyut olmadan kabul ediliyor. Birkaç büyük yükleme diski veya belleği doldurup siteyi çökertir.",
+   "remediation": "Yükleme middleware'inde bir boyut sınırı koyun (multer limits.fileSize, express-fileupload limits, formidable maxFileSize, Flask'ta MAX_CONTENT_LENGTH, Laravel kurallarında 'max:', Go'da http.MaxBytesReader) ve ters proxy'de de (client_max_body_size)."
+  },
+  "input.upload-no-type-check": {
+   "title": "Tür kontrolü olmayan dosya yükleme",
+   "description": "Yüklenen dosyalar türleri kontrol edilmeden saklanıyor. Saldırgan betik içeren bir HTML veya SVG dosyası ya da sunucuda çalışan bir .php dosyası yükleyebilir.",
+   "remediation": "Yalnızca ihtiyacınız olan türlere izin verin (multer fileFilter, Laravel'de 'mimes:' / 'image' kuralları, Flask'ta secure_filename ile uzantı izin listesi), içeriği kontrol edin, yüklemeleri web kökünün dışında veya nesne depolamada tutun ve Content-Disposition: attachment ile sunun."
+  },
+  "errors.no-handler": {
+   "title": "Global hata yakalayıcı yok",
+   "description": "Framework'ün her şeyi yakalayan hata yönetimi eksik ya da boş bir şeyle değiştirilmiş: beklenmedik bir hata, loglanan temiz bir hata sayfası yerine bir stack trace, boş bir sayfa gösterebilir ya da işlemi çökertebilir.",
+   "remediation": "Framework'ün global hata yakalayıcısını ekleyin: en son kaydedilen bir Express error middleware'i (err, req, res, next), Next.js'te app/error.tsx ve global-error.tsx, Flask'ta @app.errorhandler(Exception), Fiber/Echo/Gin'de recover middleware, Django'da bir 500 şablonu. Hatayı loglayıp genel bir mesaj döndürün."
+  },
+  "errors.stack-exposed": {
+   "title": "Stack trace'ler istemciye gönderiliyor",
+   "description": "Hata yanıtları stack trace içeriyor; bu, saldırganlara dosya yollarını, kütüphane sürümlerini ve kod yapısını gösterir.",
+   "remediation": "Stack trace'i sunucuda loglayın ve bir istek ID'siyle genel bir hata mesajı döndürün."
+  },
+  "errors.message-exposed": {
+   "title": "İç hata mesajları istemciye gönderiliyor",
+   "description": "İç hata mesajları (veritabanı hataları, dosya yolları) HTTP yanıtlarında döndürülüyor. Saldırganların SQL injection denemesine ve sistemi tanımasına yardım eder.",
+   "remediation": "İstemciye genel bir mesaj döndürün ve ayrıntıları loglayın."
+  },
+  "routes.unauthenticated": {
+   "title": "Görünür kimlik doğrulaması olmayan yönetim rotası",
+   "description": "Yönetim veya iç veri için bir rota (admin, dashboard, internal, export, backup, ...) vulngo'nun görebildiği hiçbir kimlik doğrulama veya yetkilendirme middleware'i, dekoratörü ya da oturum kontrolü olmadan tanımlanmış. Yukarıda onu koruyan bir şey yoksa URL'yi tahmin eden herkes kullanabilir.",
+   "remediation": "Rotayı (veya router grubunu) framework'ün kimlik doğrulaması ve bir yönetici rol kontrolüyle koruyun: Express/Go'da bir auth middleware'i, Next.js route handler'larında middleware.ts veya oturum kontrolü, Laravel'de Route::middleware(['auth', 'can:admin']), Django'da @login_required / permission_classes, FastAPI'de Depends(current_admin), Rails'te before_action, Spring'de @PreAuthorize."
+  },
+  "routes.drf-allow-any": {
+   "title": "Django REST Framework varsayılan olarak herkese izin veriyor",
+   "description": "Django REST Framework kurulu ama DEFAULT_PERMISSION_CLASSES ayarlanmamış; kendi permission_classes'ı olmayan her API view'ı AllowAny kullanıyor.",
+   "remediation": "REST_FRAMEWORK = {'DEFAULT_PERMISSION_CLASSES': ['rest_framework.permissions.IsAuthenticated']} ayarlayın ve herkese açık view'ları AllowAny ile açıkça açın."
+  },
+  "apispec.undocumented-route": {
+   "title": "OpenAPI spec'inde olmayan API rotası",
+   "description": "Kod bu rotayı tanımlıyor ama API spesifikasyonu onu listelemiyor. Belgelenmemiş uç noktalar kimsenin incelemediği, test etmediği veya korumayı hatırlamadığı uç noktalardır (OWASP API Security: hatalı envanter yönetimi) ve spec'ten üretilen istemciler onları çağıramaz.",
+   "remediation": "Rotayı spec'e ekleyin ya da birbirinden kopmamaları için spec'i koddan üretin (NestJS Swagger, tsoa, FastAPI'nin yerleşik OpenAPI'ı, springdoc, swaggo, l5-swagger, drf-spectacular). Rota artakalan bir şeyse kaldırın."
+  },
+  "apispec.stale-path": {
+   "title": "Kodda rotası olmayan OpenAPI yolları",
+   "description": "Spesifikasyon, vulngo'nun koddaki rotalar arasında bulamadığı yolları listeliyor. Ya kaldırıldılar veya yeniden adlandırıldılar (ve dokümantasyon güncel değil), ya da vulngo'nun okumadığı bir şekilde kaydediliyorlar.",
+   "remediation": "Spec'in API'nin gerçekte sunduğuyla eşleşmesi için eskimiş yolları kaldırın veya güncelleyin; spec'i koddan üretmek ikisini senkron tutar."
+  },
+  "apispec.unauthenticated-write": {
+   "title": "Spec, veri değiştiren bir işlemin kimlik doğrulamasız çalışmasına izin veriyor",
+   "description": "Spesifikasyon kimlik doğrulama şemaları tanımlıyor ama bu işlem veri oluşturuyor, değiştiriyor veya siliyor (POST, PUT, PATCH veya DELETE) ve ne kendine ait ne de global bir güvenlik gereksinimi var. Ya dokümantasyon yanlış ya da uç nokta anonim yazmaları kabul ediyor.",
+   "remediation": "Uç nokta giriş gerektiriyorsa işleme (ya da bir kez bütün API'ye) `security:` ekleyin ve kodun bunu uyguladığından emin olun. Bilerek herkese açıksa (kayıt, iletişim formu) kararın görünmesi için üzerine `security: []` yazın."
+  },
+  "sessions.no-rate-limit": {
+   "title": "Hız sınırı olmayan giriş",
+   "description": "Projede giriş, kayıt veya şifre sıfırlama uç noktaları var ama hiçbir hız sınırlama kütüphanesi veya middleware'i yok. Saldırganlar dakikada binlerce şifre deneyebilir (credential stuffing) ya da kayıt ve sıfırlama e-postalarını seller halinde tetikleyebilir.",
+   "remediation": "Giriş, kayıt, şifre sıfırlama ve OTP uç noktalarında IP ve hesap başına denemeleri sınırlayın: express-rate-limit veya rate-limiter-flexible, Laravel'in throttle middleware'i, django-axes veya django-ratelimit, slowapi / flask-limiter, rack-attack, golang.org/x/time/rate. Bir WAF veya CDN kuralı da olur."
+  },
+  "sessions.csrf-disabled": {
+   "title": "CSRF koruması kapatılmış",
+   "description": "Siteler arası istek sahteciliği (CSRF) koruması bazı view'lar veya bütün uygulama için kapatılmış. Uygulama çerez oturumları kullanıyorsa başka bir site, oturumu açık bir kullanıcının tarayıcısına haberi olmadan form gönderttirebilir (e-posta değiştirme, para transferi).",
+   "remediation": "Çerez oturumu kullanan her şey için CSRF korumasını açık tutun; yalnızca imza doğrulayan webhook uç noktalarını muaf tutun."
+  },
+  "sessions.jwt-no-expiry": {
+   "title": "Süresi olmayan JWT üretiliyor",
+   "description": "JSON Web Token'lar bir son kullanma süresi (exp / expiresIn) olmadan imzalanıyor; çalınan bir token sonsuza kadar çalışır ve çıkış yapmak onu sonlandıramaz.",
+   "remediation": "Erişim token'larına kısa bir süre verin (15 dakikadan birkaç saate) ve iptal edilebilen refresh token'lar kullanın."
+  },
+  "sessions.jwt-unverified": {
+   "title": "JWT imzası doğrulanmıyor",
+   "description": "Token'lar imzaları kontrol edilmeden kabul ediliyor (algorithm none, verify_signature kapalı); herkes yöneticiler dahil herhangi bir kullanıcı için token uydurabilir.",
+   "remediation": "Token'ları her zaman beklenen algoritma ve anahtarla doğrulayın (algorithms: ['HS256'] veya ['RS256'] ile jwt.verify)."
+  },
+  "sessions.long-lifetime": {
+   "title": "Çok uzun oturum veya token ömrü",
+   "description": "Oturumlar veya token'lar 30 günden uzun süre geçerli kalıyor; bu, çalınan bir çerez veya token için zaman aralığını genişletir.",
+   "remediation": "Oturumlar için birkaç saat ile birkaç gün kullanın; gerekiyorsa açık bir \"beni hatırla\" seçeneği ekleyin."
+  },
+  "sessions.cookie-flags": {
+   "title": "Oturum çerezi bayrakları kodda kapatılmış",
+   "description": "Oturum çerezi httpOnly false, secure false veya SameSite None ile ayarlanmış; betikler onu okuyabilir ya da düz HTTP üzerinden ve başka sitelere gönderilir.",
+   "remediation": "Oturum çerezlerinde httpOnly: true, secure: true (canlı ortamda) ve sameSite: 'lax' ayarlayın."
+  },
+  "sessions.weak-random": {
+   "title": "Tahmin edilebilir rastgele fonksiyonla üretilmiş güvenlik token'ı",
+   "description": "Bir token, şifre, sıfırlama kodu, OTP veya nonce Math.random, random.*, rand(), mt_rand, uniqid, math/rand veya java.util.Random ile üretiliyor. Bunlar tahmin edilebilir: birkaç değer gören bir saldırgan sonrakileri tahmin edip hesapları ele geçirebilir.",
+   "remediation": "Kriptografik üreteci kullanın: crypto.randomBytes / crypto.randomUUID (Node), secrets.token_urlsafe (Python), random_bytes / random_int (PHP), crypto/rand (Go), SecureRandom (Java, Ruby), RandomNumberGenerator (.NET)."
+  }
+ }
+}

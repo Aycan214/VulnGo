@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"strings"
 )
 
@@ -31,7 +32,7 @@ func (s Severity) String() string {
 
 // Label returns the uppercase severity name ("HIGH") for display.
 func (s Severity) Label() string {
-	return strings.ToUpper(s.String())
+	return i18n.T(strings.ToUpper(s.String()))
 }
 
 // ParseSeverity converts a name such as "high" into a Severity.

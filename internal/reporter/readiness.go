@@ -2,6 +2,7 @@ package reporter
 
 import (
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"io"
 	"strings"
 
@@ -60,7 +61,7 @@ func scoreBar(score, width int) (filled, empty string) {
 func renderReadiness(w io.Writer, st theme.Styles, r scanner.Readiness, boxW int) {
 	verdict := st.NewStyle().Bold(true).Foreground(theme.ColorBg).Background(toneColor(verdictTone(r.Verdict))).Padding(0, 1).Render(r.Verdict.Label())
 	score := st.NewStyle().Bold(true).Foreground(toneColor(scoreTone(r.Score))).Render(fmt.Sprintf("%d", r.Score))
-	head := fmt.Sprintf("%s  %s%s  %s", st.Title.Render("Launch readiness"), score, st.Muted.Render("/100"), verdict)
+	head := fmt.Sprintf("%s  %s%s  %s", st.Title.Render(i18n.T("Launch readiness")), score, st.Muted.Render("/100"), verdict)
 
 	lines := []string{head, st.Text.Render(r.Reason), ""}
 	labelW := 0
@@ -70,9 +71,9 @@ func renderReadiness(w io.Writer, st theme.Styles, r scanner.Readiness, boxW int
 	barW := max(10, min(24, boxW-labelW-28))
 	for _, c := range r.Categories {
 		filled, empty := scoreBar(c.Score, barW)
-		detail := "no issues"
+		detail := i18n.T("no issues")
 		if c.Findings > 0 {
-			detail = fmt.Sprintf("%d finding(s)", c.Findings)
+			detail = i18n.Tf("%d finding(s)", c.Findings)
 		}
 		lines = append(lines, fmt.Sprintf("%s  %s%s  %s  %s",
 			st.Text.Render(fmt.Sprintf("%-*s", labelW, c.Label)),

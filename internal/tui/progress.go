@@ -3,6 +3,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"os"
 	"strings"
 	"time"
@@ -115,7 +116,7 @@ func (m scanModel) View() string {
 	st := m.st
 	boxW := reporter.ClampWidth(m.width, 84, 40)
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s %s  %s\n\n", m.spinner.View(), st.Brand.Render("VULNGO SCAN"), st.Title.Render(reporter.Truncate(m.target, boxW-24)))
+	fmt.Fprintf(&b, "%s %s  %s\n\n", m.spinner.View(), st.Brand.Render(i18n.T("VULNGO SCAN")), st.Title.Render(reporter.Truncate(m.target, boxW-24)))
 
 	finished := 0
 	for _, c := range m.checks {
@@ -125,19 +126,19 @@ func (m scanModel) View() string {
 			finished++
 			line = reporter.ProgressLine(st, c.event)
 		case c.running:
-			line = fmt.Sprintf("  %s %-11s %s", m.spinner.View(), c.id, st.Muted.Render(c.name+"…"))
+			line = fmt.Sprintf("  %s %-11s %s", m.spinner.View(), c.id, st.Muted.Render(i18n.CheckName(c.id, c.name)+"…"))
 		default:
-			line = fmt.Sprintf("  %s %-11s %s", st.Muted.Render("○"), c.id, st.Muted.Render("waiting"))
+			line = fmt.Sprintf("  %s %-11s %s", st.Muted.Render("○"), c.id, st.Muted.Render(i18n.T("waiting")))
 		}
 		b.WriteString(line + "\n")
 	}
 
 	elapsed := time.Since(m.start).Round(100 * time.Millisecond)
-	b.WriteString("\n" + st.Muted.Render(fmt.Sprintf("Elapsed %s  •  %d/%d checks done", elapsed, finished, len(m.checks))) + "\n")
+	b.WriteString("\n" + st.Muted.Render(i18n.Tf("Elapsed %s  •  %d/%d checks done", elapsed, finished, len(m.checks))) + "\n")
 	if m.stopping {
-		b.WriteString(st.Selected.Render("Stopping… collecting partial results") + "\n")
+		b.WriteString(st.Selected.Render(i18n.T("Stopping… collecting partial results")) + "\n")
 	} else {
-		b.WriteString(st.Hint.Render("Ctrl+C / Esc: stop scan (partial results are kept)") + "\n")
+		b.WriteString(st.Hint.Render(i18n.T("Ctrl+C / Esc: stop scan (partial results are kept)")) + "\n")
 	}
 	return "\n" + st.Box.Width(boxW).Render(b.String()) + "\n"
 }

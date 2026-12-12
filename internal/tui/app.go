@@ -4,6 +4,7 @@ package tui
 import (
 	"context"
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"os"
 	"time"
 
@@ -52,9 +53,9 @@ func RunInteractive(ctx context.Context) error {
 			continue
 		}
 		if form.URL != "" {
-			fmt.Println(st.Muted.Render("Connecting to " + t.URL.String() + " …"))
+			fmt.Println(st.Muted.Render(i18n.Tf("Connecting to %s …", t.URL.String())))
 		} else {
-			fmt.Println(st.Muted.Render("Reading " + t.Label() + " …"))
+			fmt.Println(st.Muted.Render(i18n.Tf("Reading %s …", t.Label())))
 		}
 		if err := scanner.Preflight(ctx, t); err != nil {
 			cleanup()
@@ -68,6 +69,7 @@ func RunInteractive(ctx context.Context) error {
 		rep := RunScan(ctx, t, checksFor(form))
 		// Framework fixes read the repository, so they come before cleanup.
 		checks.AddFrameworkFixes(ctx, t, rep)
+		reporter.Localize(rep)
 		cleanup() // the downloaded copy is no longer needed
 		gate := scanner.EvaluateGate(rep, false, scanner.SeverityHigh)
 		reporter.RenderTerminal(os.Stdout, st, rep, gate, reporter.TerminalOptions{Width: reporter.TerminalWidth(os.Stdout)})
@@ -135,7 +137,7 @@ func (m returnModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if err != nil {
 				m.errMsg, m.savedMsg = err.Error(), ""
 			} else {
-				m.savedMsg, m.errMsg = "Saved "+name, ""
+				m.savedMsg, m.errMsg = i18n.Tf("Saved %s", name), ""
 			}
 		}
 	}
@@ -144,11 +146,11 @@ func (m returnModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 func (m returnModel) View() string {
 	st := m.st
-	line := st.Selected.Render("[Enter] New scan")
+	line := st.Selected.Render(i18n.T("[Enter] New scan"))
 	if m.rep != nil {
 		line += st.Muted.Render("  •  ") + st.Success.Render("[h] HTML  [j] JSON  [s] SARIF")
 	}
-	line += st.Muted.Render("  •  ") + st.Text.Render("[q] Quit")
+	line += st.Muted.Render("  •  ") + st.Text.Render(i18n.T("[q] Quit"))
 	if m.savedMsg != "" {
 		line += "\n" + st.Success.Render("✓ "+m.savedMsg)
 	}

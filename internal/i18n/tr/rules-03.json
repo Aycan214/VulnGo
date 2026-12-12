@@ -1,0 +1,109 @@
+{
+ "rules": {
+  "wordpress.core-outdated": {
+   "title": "WordPress güncel değil",
+   "description": "Site, güncel sürümden daha eski bir WordPress sürümü çalıştırıyor. WordPress sürümleri düzenli olarak güvenlik açıklarını kapatır; bu açıklar sonra internette otomatik olarak istismar edilir.",
+   "remediation": "Yedek aldıktan sonra WordPress'i güncelleyin (Başlangıç → Güncellemeler) ve otomatik küçük (güvenlik) güncellemelerini açın."
+  },
+  "wordpress.plugins-outdated": {
+   "title": "WordPress eklentileri güncel değil",
+   "description": "Eklentiler, wordpress.org'daki son sürümden daha eski sürüm numaralı dosyalar yüklüyor. Güncel olmayan eklentiler WordPress sitelerinin hacklenmesinin en yaygın yoludur.",
+   "remediation": "Listelenen eklentileri güncelleyin, kullanmadıklarınızı kaldırın ve güvendiğiniz eklentiler için otomatik güncellemeyi açın. Her eklentinin değişiklik günlüğünde güvenlik düzeltmelerine bakın."
+  },
+  "wordpress.xmlrpc-enabled": {
+   "title": "WordPress XML-RPC açık",
+   "description": "xmlrpc.php erişilebilir durumda. Saldırganlar onu tek istekte yüzlerce şifre denemek (giriş sınırlarını aşarak) ve pingback'leri DDoS için kötüye kullanmak için kullanır. Artık çok az site buna ihtiyaç duyar (Jetpack ve eski mobil uygulamalar).",
+   "remediation": "Kullandığınız bir servis gerektirmiyorsa /xmlrpc.php'yi web sunucusunda veya bir güvenlik eklentisiyle engelleyin."
+  },
+  "wordpress.version-exposed": {
+   "title": "WordPress sürümü görünüyor",
+   "description": "Kesin WordPress sürümü yayınlanıyor (generator etiketi, feed, readme.html); bu da botların uygun açığı seçmesini sağlar.",
+   "remediation": "Generator etiketini kaldırın (`remove_action('wp_head', 'wp_generator')`) ve readme.html'i silin ya da bunu yapan bir güvenlik eklentisi kullanın. Güncellemek, gizlemekten daha önemlidir."
+  },
+  "wordpress.inventory": {
+   "title": "Kullanılan WordPress eklentileri ve tema",
+   "description": "Sayfaların dosya yüklediği eklentiler ve tema, URL'lerinde görünen sürüm numaralarıyla. Her biri güncel tutmanız gereken bir koddur.",
+   "remediation": "İhtiyacınız olmayanları kaldırın, kalanları güncel tutun; premium eklentiler (wordpress.org'da olmayanlar) üreticisinin sitesinden kontrol edilmelidir."
+  },
+  "subdomains.takeover": {
+   "title": "Alt alan adı ele geçirilebilir",
+   "description": "Bir DNS kaydı, alt alan adını sitenin, uygulamanın veya bucket'ın artık bulunmadığı bir üçüncü taraf servise (GitHub Pages, S3, Azure, Heroku…) yönlendirmeye devam ediyor. Herkes o adı serviste sahiplenip alan adınız altında kendi içeriğini sunabilir: oltalama sayfaları, zararlı yazılım ya da alan adınıza ait çerezleri okumak.",
+   "remediation": "Alt alan adı artık kullanılmıyorsa DNS kaydını silin ya da kaynağı serviste yeniden oluşturun. Bir bulut kaynağını kaldırırken önce DNS kaydını silin."
+  },
+  "subdomains.dangling-cname": {
+   "title": "Alt alan adı artık var olmayan bir sunucuyu gösteriyor",
+   "description": "Bir CNAME kaydı, alt alan adını artık çözümlenmeyen bir üçüncü taraf sunucu adına yönlendiriyor. Bu adı kaydedebilen kişi alt alan adının kontrolünü alır.",
+   "remediation": "CNAME kaydını kaldırın ya da kontrolünüzdeki bir sunucuya yönlendirin."
+  },
+  "subdomains.staging-exposed": {
+   "title": "Test (staging) veya geliştirme sitesi herkese açık",
+   "description": "Bir staging, geliştirme veya test alt alan adı giriş istemeden herkese cevap veriyor. Bu ortamlar çoğu zaman debug modunda, test hesaplarıyla, daha zayıf ayarlarla ve yayınlanmamış özelliklerle çalışır; arama motorları onları sitenizin kopyası olarak indeksleyebilir.",
+   "remediation": "Canlı olmayan ortamları kimlik doğrulamanın (HTTP basic auth, SSO'nuz, Cloudflare Access, Vercel / Netlify şifre koruması) veya bir IP izin listesinin arkasına koyun ve `X-Robots-Tag: noindex` gönderin."
+  },
+  "subdomains.inventory": {
+   "title": "Herkese açık sertifika loglarında görünen alt alan adları",
+   "description": "Her TLS sertifikası Certificate Transparency loglarında yayınlanır; yani bu alt alan adları herkesin bildiği bilgilerdir ve saldırganlar ilk oraya bakar. Her birinin hâlâ gerekli, bakımlı ve güncel olduğundan emin olun.",
+   "remediation": "Artık kullanmadığınız alt alan adlarını kaldırın (DNS kaydı ve sunucu), kalanları ana siteyle aynı güvenlik düzeyinde tutun."
+  },
+  "libraries.vulnerable": {
+   "title": "Bilinen açıkları olan JavaScript kütüphanesi",
+   "description": "Sayfa, herkesçe bilinen açıkları (CVE) olan popüler bir JavaScript kütüphanesinin bir sürümünü yüklüyor. Bunların istismar yöntemleri belgelenmiştir ve otomatik tarayıcılar bunları arar.",
+   "remediation": "Kütüphaneyi düzeltilmiş sürüme (veya sonrasına) yükseltin ve onu kullanan sayfaları yeniden test edin. `npm audit`'in takip etmeye devam etmesi için npm üzerinden kurmayı tercih edin."
+  },
+  "libraries.end-of-life": {
+   "title": "JavaScript kütüphanesinin bakımı bitmiş",
+   "description": "Sayfa, desteği sona ermiş bir kütüphane sürümü kullanıyor. İçinde bulunacak yeni açıklar düzeltilmeyecek.",
+   "remediation": "Desteklenen bir ana sürüme veya bakımı süren bir alternatife geçişi planlayın."
+  },
+  "libraries.compromised-cdn": {
+   "title": "Ele geçirilmiş bir CDN'den yüklenen betik",
+   "description": "Sayfa, ele geçirilip ziyaretçilerin tarayıcısına zararlı yazılım enjekte etmek için kullanılmış bir alan adından JavaScript yüklüyor (2024'teki polyfill.io tedarik zinciri saldırısı 100.000'den fazla siteyi etkiledi; bootcss / bootcdn / staticfile aynı operatöre ait). Alan adını kim kontrol ediyorsa sayfanızı da o kontrol eder.",
+   "remediation": "Script etiketini hemen kaldırın. Modern tarayıcılar nadiren polyfill'e ihtiyaç duyar; gerekiyorsa dosyayı kendiniz barındırın ya da güvenilir bir ayna kullanın (örn. cdnjs.cloudflare.com/polyfill) ve üçüncü taraf dosyalara Subresource Integrity ekleyin."
+  },
+  "libraries.sri-missing": {
+   "title": "CDN dosyaları bütünlük kontrolü olmadan yükleniyor",
+   "description": "Herkese açık CDN'lerden (cdnjs, jsDelivr, unpkg, code.jquery.com…) sabit sürümlü dosyalar `integrity` niteliği olmadan yükleniyor. CDN veya paket ele geçirilirse tarayıcı değiştirilmiş kodu sitenizde sorgusuz çalıştırır.",
+   "remediation": "Subresource Integrity ekleyin: `<script src=\"…\" integrity=\"sha384-…\" crossorigin=\"anonymous\">`. cdnjs ve jsDelivr hash'i her dosyanın yanında gösterir; ya da dosyayı kendiniz barındırın."
+  },
+  "privacy.consent-missing": {
+   "title": "İzleme, çerez onay banner'ı olmadan çalışıyor",
+   "description": "Site analiz veya reklam izleyicileri yüklüyor ama sayfada hiçbir onay yönetimi (çerez banner'ı, Google Consent Mode) görünmüyor. GDPR, KVKK ve ePrivacy kurallarına göre zorunlu olmayan izleyiciler ancak ziyaretçi onay verdikten sonra çalışabilir; denetim otoriteleri tam olarak bunun için ceza kesiyor.",
+   "remediation": "Bir onay yönetim platformu (Cookiebot, CookieYes, OneTrust, Complianz, Usercentrics…) veya kendi banner'ınızı ekleyin, izleyicileri yalnızca onaydan sonra yükleyin ve Google etiketleri kullanıyorsanız Google Consent Mode v2'yi açın. Banner Google Tag Manager ile ekleniyorsa bir tarayıcıda kontrol edin."
+  },
+  "privacy.trackers": {
+   "title": "Sitedeki üçüncü taraf izleyiciler",
+   "description": "Sayfaların yüklediği analiz ve reklam servislerinin listesi. Her birinin gizlilik politikanızda / KVKK aydınlatma metninizde adı geçmeli ve onayla kapsanmalıdır.",
+   "remediation": "Listelenen her servisin gizlilik politikanızda ve çerez banner'ınızda olduğunu kontrol edin, artık kullanmadıklarınızı kaldırın."
+  },
+  "privacy.policy-missing": {
+   "title": "Gizlilik politikasına link yok",
+   "description": "Taranan sayfaların hiçbiri gizlilik politikasına, çerez politikasına veya KVKK aydınlatma metnine link vermiyor. Kişisel veri toplayan siteler (formlar, hesaplar, analiz) GDPR ve KVKK gereği ziyaretçileri bilgilendirmek zorundadır; uygulama mağazaları ve reklam platformları da bu linki ister.",
+   "remediation": "Bir gizlilik politikası (KVKK: aydınlatma metni) ve çerez politikası yayınlayın, her sayfanın alt bilgisinden link verin."
+  },
+  "privacy.tracking-cookie": {
+   "title": "İzleme çerezleri herhangi bir onaydan önce ayarlanıyor",
+   "description": "Sunucu, bilinen analiz veya reklam çerezlerini daha ilk yanıtta, ziyaretçi hiçbir şeye onay veremeden ayarlıyor.",
+   "remediation": "Bu çerezleri yalnızca onaydan sonra ayarlayın (sunucu tarafı etiketleme dahil) ya da çerezsiz / onay modu yapılandırmasına geçin."
+  },
+  "privacy.insecure-form": {
+   "title": "Kişisel veri şifresiz bağlantıyla gönderiliyor",
+   "description": "Şifre, e-posta adresi veya telefon numarası isteyen bir form düz HTTP ile sunuluyor ya da bir http:// adresine gönderiliyor. Aynı ağdaki herkes ziyaretçilerin yazdıklarını okuyabilir; GDPR/KVKK kişisel veriler için uygun güvenlik önlemi ister.",
+   "remediation": "Her sayfayı HTTPS ile sunun, HTTP'yi HTTPS'e yönlendirin ve form `action` adreslerinin https:// ile başladığından (ya da göreli olduğundan) emin olun."
+  },
+  "privacy.google-fonts": {
+   "title": "Fontlar Google'ın sunucularından yükleniyor",
+   "description": "Fontları fonts.googleapis.com'dan yüklemek her ziyaretçinin IP adresini Google'a gönderir. Bir Alman mahkemesi (LG München I, Ocak 2022) bunu onaysız yapılırsa GDPR ihlali saydı ve ardından ihtarnameler geldi.",
+   "remediation": "Fontları kendiniz barındırın: indirip (örneğin google-webfonts-helper ya da @fontsource paketleriyle) kendi alan adınızdan sunun."
+  },
+  "privacy.reject-missing": {
+   "title": "Çerez banner'ında Reddet düğmesi yok",
+   "description": "Çerez banner'ı ziyaretçilerin kabul etmesine (veya ayarları açmasına) izin veriyor ama reddetmek için aynı kolaylıkta bir yol sunmuyor. AB veri koruma otoritelerinin çoğu (EDPB çerez banner'ı görev gücü, 2023; CNIL) ilk katmanda bir Reddet düğmesi ister; gerçek bir seçim sunulmadan alınan onay GDPR ve KVKK'ya göre geçerli değildir.",
+   "remediation": "\"Kabul et\"in yanına aynı boyut ve belirginlikte bir \"Tümünü reddet\" düğmesi ekleyin; çoğu onay platformunda bunun için bir ayar vardır."
+  },
+  "privacy.reject-ignored": {
+   "title": "Reddet'e tıkladıktan sonra izleme sürüyor",
+   "description": "vulngo çerez banner'ının Reddet düğmesine tıkladı (--consent-test) ve sayfa bundan sonra da izleyici yükledi ya da izleme çerezi ayarladı. Ret yok sayılıyor; denetim otoriteleri bunu onaysız işleme olarak değerlendirir.",
+   "remediation": "Analiz ve reklam etiketlerini yalnızca onaydan sonra yükleyin (onay platformunun engellemesi, Google Consent Mode varsayılanı 'denied', etiket yöneticisi onay tetikleyicileri) ve Reddet yolunu gizli pencerede test edin."
+  }
+ }
+}

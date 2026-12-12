@@ -2,11 +2,11 @@ package checks
 
 import (
 	"context"
-	"fmt"
 	"regexp"
 	"strings"
 
 	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -129,7 +129,7 @@ func osvLibraryFindings(ctx context.Context, found map[string]detectedLib) ([]sc
 		src := found[p.Name].source
 		f := scanner.NewFinding(ruleVulnerableLibrary, src, cf.Evidence+" (loaded from "+shortURL(src)+")", p.Name)
 		f.Severity = cf.Severity
-		f.Title = fmt.Sprintf("%s %s has known vulnerabilities", p.Name, p.Version)
+		f.Title = i18n.Tf("%s %s has known vulnerabilities", p.Name, p.Version)
 		if strings.HasPrefix(cf.Title, "Malicious") {
 			f.Title = cf.Title
 		}

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -200,7 +201,7 @@ func (frontendCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Find
 				seenSecret[key] = true
 				f := scanner.NewFinding(ruleSecretExposed, src.url, p.name+": "+masked, key)
 				f.Severity = p.severity
-				f.Title = p.name + " exposed in frontend code"
+				f.Title = i18n.Tf("%s exposed in frontend code", p.name)
 				findings = append(findings, f)
 			}
 		}

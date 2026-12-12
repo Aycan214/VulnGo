@@ -3,6 +3,7 @@ package reporter
 import (
 	"bytes"
 	"encoding/base64"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"html/template"
 	"strings"
 
@@ -12,7 +13,7 @@ import (
 
 // html/template escapes everything taken from the scanned site, so a hostile
 // target cannot inject script into the report.
-var htmlTmpl = template.Must(template.New("report").Parse(htmlTemplate))
+var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{"t": i18n.T, "tf": i18n.Tf}).Parse(htmlTemplate))
 
 type htmlSeverity struct {
 	Label string
@@ -46,6 +47,7 @@ type htmlData struct {
 	Pages        []string
 	Screenshots  []htmlShot
 	Confidential bool
+	Lang         string
 	Checklist    []string
 }
 
@@ -88,13 +90,14 @@ func RenderHTML(rep *scanner.Report, gate scanner.GateResult) ([]byte, error) {
 		Gate:         gate,
 		ShowGate:     gate.Enabled || rep.Interrupted,
 		Interrupted:  rep.Interrupted,
-		Disclaimer:   Disclaimer,
+		Disclaimer:   i18n.T(Disclaimer),
 		Readiness:    newHTMLReadiness(scanner.ComputeReadiness(rep)),
 		PageCount:    len(rep.Pages),
 		Scope:        ScopeText(rep),
 		Pages:        rep.Pages,
 		Screenshots:  htmlShots(rep.Screenshots),
 		Confidential: rep.Authenticated,
+		Lang:         i18n.Lang(),
 		Checklist:    LaunchChecklist(rep),
 	}
 	for _, s := range scanner.AllSeverities {
@@ -111,13 +114,13 @@ func RenderHTML(rep *scanner.Report, gate scanner.GateResult) ([]byte, error) {
 }
 
 const htmlTemplate = `<!DOCTYPE html>
-<html lang="en">
+<html lang="{{.Lang}}">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
 {{if .Confidential}}<meta name="robots" content="noindex, nofollow">
-{{end}}<title>{{if .Confidential}}CONFIDENTIAL · {{end}}vulngo Launch Readiness Report</title>
+{{end}}<title>{{if .Confidential}}{{t "CONFIDENTIAL"}} · {{end}}{{t "vulngo Launch Readiness Report"}}</title>
 <style>
   :root { --bg:#0B0D0C; --surface:#131614; --surface2:#1A1E1B; --border:#2A2E2B; --text:#ECEAE6; --muted:#6C7075;
           --brand:#DE8B4B; --green:#6B8E7A; --amber:#C89B54; --red:#C85A48; }
@@ -181,18 +184,18 @@ const htmlTemplate = `<!DOCTYPE html>
 <div class="container">
   <div class="card">
     <span class="brand">VULNGO</span><span class="target">{{.Target}}</span>
-    <div class="meta">Generated {{.GeneratedAt}} • Duration {{.Duration}} • {{len .Checks}} checks • {{.Scope}} • vulngo {{.Version}}</div>
+    <div class="meta">{{t "Generated"}} {{.GeneratedAt}} • {{t "Duration"}} {{.Duration}} • {{tf "%d checks" (len .Checks)}} • {{.Scope}} • vulngo {{.Version}}</div>
   </div>
   {{if .Confidential}}
   <div class="card" style="border-left: 4px solid #C65A46">
-    <strong>Confidential.</strong> This scan ran logged in, so findings and evidence can contain data from logged-in pages.
-    Share the report only with people allowed to see that data. Page screenshots are left out unless the scan used --auth-screenshots.
+    <strong>{{t "Confidential."}}</strong> {{t "This scan ran logged in, so findings and evidence can contain data from logged-in pages."}}
+    {{t "Share the report only with people allowed to see that data. Page screenshots are left out unless the scan used --auth-screenshots."}}
   </div>
   {{end}}
 
   <div class="card ready">
     <div>
-      <div class="label">Launch readiness</div>
+      <div class="label">{{t "Launch readiness"}}</div>
       <div class="score t-{{.Readiness.ScoreTone}}">{{.Readiness.Score}}<small>/100</small></div>
       <span class="verdict b-{{.Readiness.VerdictTone}}">{{.Readiness.Verdict}}</span>
       <div class="reason">{{.Readiness.Reason}}</div>
@@ -203,7 +206,7 @@ const htmlTemplate = `<!DOCTYPE html>
         <span>{{.Label}}</span>
         <div class="track"><div class="fill b-{{.Tone}}" style="width: {{.Score}}%"></div></div>
         <span class="n t-{{.Tone}}">{{.Score}}</span>
-        <span class="sub">{{if .Findings}}{{.Findings}} finding(s){{else}}no issues{{end}}</span>
+        <span class="sub">{{if .Findings}}{{tf "%d finding(s)" .Findings}}{{else}}{{t "no issues"}}{{end}}</span>
       </div>
       {{end}}
     </div>
@@ -211,7 +214,7 @@ const htmlTemplate = `<!DOCTYPE html>
 
   {{if .ShowGate}}
   <div class="gate {{if .Gate.Passed}}pass{{else}}fail{{end}}">
-    {{if .Gate.Passed}}PASS{{else}}FAIL{{end}}{{if .Gate.Enabled}} (--fail-on {{.Gate.Threshold}}){{end}}: {{.Gate.Reason}}
+    {{if .Gate.Passed}}{{t "PASS"}}{{else}}{{t "FAIL"}}{{end}}{{if .Gate.Enabled}} (--fail-on {{.Gate.Threshold}}){{end}}: {{.Gate.Reason}}
   </div>
   {{end}}
 
@@ -221,29 +224,29 @@ const htmlTemplate = `<!DOCTYPE html>
 
   {{if .Screenshots}}
   <div class="card">
-    <h2>How the start page looks</h2>
+    <h2>{{t "How the start page looks"}}</h2>
     <div style="display:flex; gap:24px; flex-wrap:wrap; align-items:flex-start; margin-top:12px">
-      {{range .Screenshots}}<figure style="margin:0"><img src="{{.Src}}" alt="{{.Label}} screenshot of {{.URL}}" style="{{if .Phone}}width:270px{{else}}width:560px; max-width:100%{{end}}; border:1px solid rgba(127,127,127,.35); border-radius:8px; display:block"><figcaption class="muted" style="margin-top:6px; font-size:13px">{{.Label}}</figcaption></figure>{{end}}
+      {{range .Screenshots}}<figure style="margin:0"><img src="{{.Src}}" alt="{{.Label}}: {{.URL}}" style="{{if .Phone}}width:270px{{else}}width:560px; max-width:100%{{end}}; border:1px solid rgba(127,127,127,.35); border-radius:8px; display:block"><figcaption class="muted" style="margin-top:6px; font-size:13px">{{.Label}}</figcaption></figure>{{end}}
     </div>
   </div>
   {{end}}
 
   <div class="card">
-    <h2>Findings ({{.Total}})</h2>
-    {{if not .Findings}}<p class="ok">No issues found by the selected checks.</p>{{end}}
+    <h2>{{t "Findings"}} ({{.Total}})</h2>
+    {{if not .Findings}}<p class="ok">{{t "No issues found by the selected checks."}}</p>{{end}}
     {{range .Findings}}
     <details>
       <summary>
         <span class="pill {{.Class}}">{{.Label}}</span>
         <span class="title">{{.Title}}</span>
         <span class="rule">{{.RuleID}} · {{.Category.Label}}</span>
-        {{if .ShowNew}}<span class="new">NEW</span>{{end}}
+        {{if .ShowNew}}<span class="new">{{t "NEW"}}</span>{{end}}
       </summary>
       <div class="body">
-        <p><span class="label">Location</span><span class="mono">{{.Location}}</span></p>
-        {{if .Evidence}}<p><span class="label">Evidence</span><span class="mono">{{.Evidence}}</span></p>{{end}}
-        <p><span class="label">Why it matters</span>{{.Description}}</p>
-        <p><span class="label">How to fix</span>{{.Remediation}}</p>
+        <p><span class="label">{{t "Location"}}</span><span class="mono">{{.Location}}</span></p>
+        {{if .Evidence}}<p><span class="label">{{t "Evidence"}}</span><span class="mono">{{.Evidence}}</span></p>{{end}}
+        <p><span class="label">{{t "Why it matters"}}</span>{{.Description}}</p>
+        <p><span class="label">{{t "How to fix"}}</span>{{.Remediation}}</p>
         <p class="muted">{{if .CWE}}{{.CWE}}{{end}}{{if .OWASP}} • OWASP {{.OWASP}}{{end}}</p>
       </div>
     </details>
@@ -252,21 +255,21 @@ const htmlTemplate = `<!DOCTYPE html>
 
   {{if .Checklist}}
   <div class="card">
-    <h2>Launch day checklist</h2>
-    <p class="muted">What vulngo can't do for you, adapted to this scan.</p>
+    <h2>{{t "Launch day checklist"}}</h2>
+    <p class="muted">{{t "What vulngo can't do for you, adapted to this scan."}}</p>
     <ul style="list-style:none; margin-top:10px">{{range .Checklist}}<li style="margin:8px 0">☐ {{.}}</li>{{end}}</ul>
   </div>
   {{end}}
 
   <div class="card">
-    <h2>Checks</h2>
+    <h2>{{t "Checks"}}</h2>
     <table>
-      <thead><tr><th>Check</th><th>Status</th><th>Findings</th><th>Time</th></tr></thead>
+      <thead><tr><th>{{t "Check"}}</th><th>{{t "Status"}}</th><th>{{t "Findings"}}</th><th>{{t "Time"}}</th></tr></thead>
       <tbody>
       {{range .Checks}}
         <tr>
           <td>{{.Name}} <span class="rule">{{.ID}}</span></td>
-          <td>{{if eq .Status "ok"}}<span class="ok">ok</span>{{else if eq .Status "error"}}<span class="err">error</span> <span class="muted">{{.Error}}</span>{{else if eq .Status "n/a"}}<span class="ok">✓ not applicable</span> <span class="muted">{{.Note}}</span>{{else if eq .Status "skipped"}}<span class="err">could not run</span> <span class="muted">{{.Note}}</span>{{else}}<span class="muted">{{.Status}}{{if .Note}}: {{.Note}}{{end}}</span>{{end}}</td>
+          <td>{{if eq .Status "ok"}}<span class="ok">{{t "ok"}}</span>{{else if eq .Status "error"}}<span class="err">{{t "error"}}</span> <span class="muted">{{.Error}}</span>{{else if eq .Status "n/a"}}<span class="ok">✓ {{t "not applicable"}}</span> <span class="muted">{{t .Note}}</span>{{else if eq .Status "skipped"}}<span class="err">{{t "could not run"}}</span> <span class="muted">{{t .Note}}</span>{{else}}<span class="muted">{{.Status}}{{if .Note}}: {{.Note}}{{end}}</span>{{end}}</td>
           <td>{{.Findings}}</td>
           <td>{{.DurationMs}} ms</td>
         </tr>
@@ -277,8 +280,8 @@ const htmlTemplate = `<!DOCTYPE html>
 
   {{if .Pages}}
   <div class="card">
-    <h2>Pages analysed ({{.PageCount}})</h2>
-    <details><summary class="muted">Show the crawled pages</summary>
+    <h2>{{t "Pages analysed"}} ({{.PageCount}})</h2>
+    <details><summary class="muted">{{t "Show the crawled pages"}}</summary>
       <ul style="list-style:none; margin-top:10px">{{range .Pages}}<li style="margin:4px 0"><span class="mono">{{.}}</span></li>{{end}}</ul>
     </details>
   </div>

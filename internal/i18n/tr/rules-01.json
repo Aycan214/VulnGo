@@ -1,0 +1,149 @@
+{
+ "rules": {
+  "tls.no-https": {
+   "title": "Site düz HTTP üzerinden sunuluyor",
+   "description": "Kimlik bilgileri ve oturum çerezleri dahil tüm trafik şifresiz gider; ağdaki biri okuyabilir veya değiştirebilir.",
+   "remediation": "Siteyi HTTPS üzerinden sunun (örneğin Let's Encrypt'ten ücretsiz sertifika) ve tüm HTTP isteklerini HTTPS'e yönlendirin."
+  },
+  "tls.no-https-redirect": {
+   "title": "HTTP, HTTPS'e yönlendirmiyor",
+   "description": "Site düz HTTP'de HTTPS'e yönlendirmeden cevap veriyor; adresi elle yazan veya eski linklerle gelen kullanıcılar şifresiz bağlantıda kalıyor.",
+   "remediation": "Her yol için http:// adresinden https:// adresine 301/308 yönlendirmesi döndürün ve HTTPS sitesine HSTS başlığı ekleyin."
+  },
+  "tls.cert-invalid": {
+   "title": "TLS sertifikasına güvenilmiyor",
+   "description": "Tarayıcılar güvenlik uyarısı gösterir, API istemcileri bağlanmayı reddeder (ya da kullanıcılar uyarıları geçmeye alışır ve araya girme saldırılarına açık hale gelir).",
+   "remediation": "Bu alan adını kapsayan, güvenilir bir sertifika otoritesinden alınmış sertifika kurun ve ara sertifikalar dahil tam zinciri sunun."
+  },
+  "tls.cert-expired": {
+   "title": "TLS sertifikasının süresi dolmuş",
+   "description": "İstemciler süresi dolmuş sertifikayı reddeder; site tarayıcılar ve API kullanıcıları için fiilen kapalıdır.",
+   "remediation": "Sertifikayı hemen yenileyin ve yenilemeyi otomatikleştirin (örneğin certbot, cert-manager ya da bulut sağlayıcınızın yönetilen sertifikaları)."
+  },
+  "tls.cert-expiring": {
+   "title": "TLS sertifikasının süresi yakında doluyor",
+   "description": "Sertifikanın süresi 30 gün içinde doluyor. Yenileme otomatik değilse site tüm istemciler için çalışmaz hale gelecek.",
+   "remediation": "Sertifikayı yenileyin ve süre takibiyle birlikte otomatik yenileme kurun."
+  },
+  "tls.legacy-protocol": {
+   "title": "Eskimiş TLS 1.0/1.1 kabul ediliyor",
+   "description": "TLS 1.0 ve 1.1 kullanımdan kaldırıldı (RFC 8996) ve bilinen zayıflıkları var. Bunları kabul etmek sürüm düşürme saldırılarına kapı açar ve PCI DSS gibi uyumluluk denetimlerinden geçmez.",
+   "remediation": "Yalnızca TLS 1.2 ve 1.3'e izin verin. Nginx: `ssl_protocols TLSv1.2 TLSv1.3;`  Apache: `SSLProtocol -all +TLSv1.2 +TLSv1.3`."
+  },
+  "tls.incomplete-chain": {
+   "title": "Sertifika zinciri eksik",
+   "description": "Sunucu kendi sertifikasını, onu güvenilir köke bağlayan ara sertifika olmadan gönderiyor. Masaüstü tarayıcılar eksik parçayı kendisi indirip kilidi gösterdiği için her şey normal görünür; ama curl, Node.js, Python, Java, Go, birçok Android uygulaması ve ödeme sağlayıcılarının webhook'ları bağlantıyı reddeder (\"unable to verify the first certificate\").",
+   "remediation": "Tam zinciri yapılandırın: nginx'te ssl_certificate için fullchain.pem kullanın (cert.pem değil); Apache'de CA paketini SSLCertificateFile'a ekleyin (eski sürümlerde SSLCertificateChainFile); hosting panelinde sertifikayla gelen CA paketini yapıştırın. Şununla tekrar kontrol edin: openssl s_client -connect host:443 -servername host"
+  },
+  "tls.weak-cipher": {
+   "title": "Zayıf TLS şifre takımları kabul ediliyor",
+   "description": "İstemci yalnızca eski şifre takımlarını önerdiğinde sunucu bunları kabul ediyor: 3DES (Sweet32 saldırısı, uzun bağlantılarda kırılabilir) ya da ileri gizliliği olmayan RSA anahtar değişimi (çalınan sunucu anahtarı, kaydedilmiş tüm geçmiş trafiği çözer). Modern tarayıcılar bunları kullanmaz ama saldırganlar eski istemcileri bunlara zorlayabilir.",
+   "remediation": "TLS 1.2 için yalnızca AES-GCM veya ChaCha20-Poly1305 içeren ECDHE takımlarına izin verin (TLS 1.3 takımları her zaman güvenlidir); Mozilla'nın SSL Configuration Generator aracı nginx, Apache ve diğerleri için hazır ayar verir."
+  },
+  "headers.hsts-missing": {
+   "title": "Strict-Transport-Security başlığı eksik",
+   "description": "HSTS olmadan kullanıcının ilk isteği (ya da herhangi bir http:// linki) yakalanıp düz HTTP'ye düşürülebilir (SSL stripping). Sitede giriş, kişisel veri formu veya oturum çerezi varsa orta, yoksa düşük olarak derecelendirilir.",
+   "remediation": "Her HTTPS yanıtında `Strict-Transport-Security: max-age=31536000; includeSubDomains` gönderin. Nginx: `add_header Strict-Transport-Security \"max-age=31536000; includeSubDomains\" always;`  Express: `app.use(helmet.hsts())`."
+  },
+  "headers.hsts-weak": {
+   "title": "Strict-Transport-Security max-age değeri çok kısa",
+   "description": "Kısa bir HSTS max-age değeri (180 günden az), sürüm düşürme saldırısının yeniden mümkün olduğu sık aralıklar bırakır.",
+   "remediation": "En az 15552000 (180 gün) max-age kullanın; yaygın öneri 31536000'dir (1 yıl)."
+  },
+  "headers.hsts-preload": {
+   "title": "HSTS preload doğru kurulmamış",
+   "description": "Tarayıcılar yalnızca HTTPS ile açılan alan adlarının bir listesini taşır (HSTS preload listesi); bu, ilk ziyareti bile korur. Başlık preload istiyor ama şartları karşılamıyor, ya da şartları karşıladığı halde istemiyor.",
+   "remediation": "Çıplak alan adında max-age=31536000; includeSubDomains; preload gönderin (önce tüm alt alan adlarının HTTPS ile çalıştığını kontrol edin), sonra hstspreload.org'da başvurun."
+  },
+  "headers.csp-missing": {
+   "title": "Content-Security-Policy başlığı eksik",
+   "description": "Content-Security-Policy, betiklerin nereden yüklenebileceğini kısıtlayarak siteler arası betik çalıştırmanın (XSS) zararını sınırlayan başlıca tarayıcı savunmasıdır. Sitede giriş, kişisel veri formu veya oturum çerezi varsa orta, yoksa düşük olarak derecelendirilir.",
+   "remediation": "`Content-Security-Policy: default-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'` ile başlayın ve gerektikçe gevşetin. Önce Content-Security-Policy-Report-Only olarak deneyin. Express: `helmet.contentSecurityPolicy()`."
+  },
+  "headers.csp-unsafe": {
+   "title": "Content-Security-Policy güvensiz betik kaynaklarına izin veriyor",
+   "description": "Politika satır içi betiklere, eval'e veya betikler için fazla geniş kaynaklara izin veriyor; bu da XSS korumasını büyük ölçüde boşa çıkarır.",
+   "remediation": "script-src'den 'unsafe-inline' ve 'unsafe-eval'i kaldırın; gerekli satır içi betikler için nonce veya hash kullanın, joker karakter yerine açık alan adları listeleyin."
+  },
+  "headers.clickjacking": {
+   "title": "Sayfa başka sitelerin çerçevesine alınabiliyor (clickjacking)",
+   "description": "Ne X-Frame-Options ne de CSP frame-ancestors ayarlı; saldırgan sayfayı görünmez bir iframe'e gömüp kullanıcıları düğmelere tıklamaya kandırabilir. Sitede giriş, kişisel veri formu veya oturum çerezi varsa orta, yoksa düşük olarak derecelendirilir.",
+   "remediation": "`Content-Security-Policy: frame-ancestors 'self'` (ya da 'none') gönderin; eski tarayıcılar için `X-Frame-Options: DENY` ekleyin."
+  },
+  "headers.nosniff-missing": {
+   "title": "X-Content-Type-Options: nosniff eksik",
+   "description": "Tarayıcılar yanıtların türünü tahmin edip (MIME sniffing) kullanıcıların yüklediği içeriği veya JSON'u betik ya da HTML olarak çalıştırabilir.",
+   "remediation": "Tüm yanıtlarda `X-Content-Type-Options: nosniff` gönderin."
+  },
+  "headers.referrer-policy-missing": {
+   "title": "Referrer-Policy başlığı eksik",
+   "description": "Açık bir politika olmadan eski tarayıcılar tam URL'yi (sorgu dizesindeki token'lar dahil) Referer başlığıyla üçüncü taraf sitelere gönderir.",
+   "remediation": "`Referrer-Policy: strict-origin-when-cross-origin` (ya da `no-referrer`) gönderin."
+  },
+  "headers.modern-missing": {
+   "title": "Permissions-Policy veya Cross-Origin-Opener-Policy eksik",
+   "description": "Permissions-Policy, sayfanın ve gömülü üçüncü taraf çerçevelerin hangi tarayıcı özelliklerini (kamera, mikrofon, konum, ödeme…) kullanabileceğini sınırlar; Cross-Origin-Opener-Policy, açılır pencerede açtığınız (ya da sizi açan) sayfaların pencerenize betikle erişmesini engeller. İkisi de bedavadır ve ele geçirilmiş bir üçüncü taraf betiğin zararını sınırlar.",
+   "remediation": "`Permissions-Policy: camera=(), microphone=(), geolocation=()` (kullandıklarınıza izin verin) ve `Cross-Origin-Opener-Policy: same-origin` gönderin (OAuth veya ödeme açılır pencereleri kullanıyorsanız `same-origin-allow-popups`)."
+  },
+  "cookies.secure-missing": {
+   "title": "Çerez Secure bayrağı olmadan ayarlanmış",
+   "description": "Çerez düz HTTP üzerinden gönderilebilir; ağdaki bir saldırgan onu okuyabilir (oturum ele geçirme).",
+   "remediation": "`Secure` niteliğini ekleyin. Express: `cookie: { secure: true }`  Django: `SESSION_COOKIE_SECURE = True`  Laravel: config/session.php içinde `'secure' => true`."
+  },
+  "cookies.httponly-missing": {
+   "title": "Çerez HttpOnly bayrağı olmadan ayarlanmış",
+   "description": "JavaScript çerezi okuyabilir; herhangi bir XSS hatası saldırganın onu çalmasına izin verir.",
+   "remediation": "Oturum ve kimlik doğrulama çerezlerine `HttpOnly` niteliğini ekleyin. Express: `cookie: { httpOnly: true }`  Django: `SESSION_COOKIE_HTTPONLY = True`."
+  },
+  "cookies.samesite-missing": {
+   "title": "Çerez SameSite niteliği olmadan ayarlanmış",
+   "description": "SameSite olmadan davranış tarayıcıya göre değişir ve çerez siteler arası isteklere eklenebilir; bu CSRF saldırılarını kolaylaştırır.",
+   "remediation": "`SameSite=Lax` (hassas çerezler için `Strict`) ayarlayın. `SameSite=None; Secure` yalnızca siteler arası çalışması gereken çerezler içindir."
+  },
+  "cookies.script-readable-session": {
+   "title": "Oturum veya token çerezi JavaScript ile okunabiliyor",
+   "description": "Oturum veya kimlik token'ına benzeyen bir çerez JavaScript ile okunabiliyor: bir betik tarafından ayarlanmış (document.cookie) ya da HttpOnly'siz. Herhangi bir XSS hatası veya ele geçirilmiş üçüncü taraf betik oturumu çalabilir.",
+   "remediation": "Oturum ve kimlik çerezlerini ön yüz kodundan değil, sunucudan `HttpOnly; Secure; SameSite=Lax` ile ayarlayın. Ön yüzün token'a ihtiyacı varsa bellekte tutulan kısa ömürlü bir token tercih edin."
+  },
+  "cookies.token-in-storage": {
+   "title": "Oturum token'ı localStorage'da tutuluyor",
+   "description": "Sayfa bir giriş veya API token'ını localStorage ya da sessionStorage'da tutuyor. Sayfadaki her betik onu okuyabilir; tek bir XSS hatası veya ele geçirilmiş üçüncü taraf betik oturumu çalar. HttpOnly çerezin aksine JavaScript'ten korunamaz.",
+   "remediation": "Oturum token'larını sunucunun ayarladığı Secure, HttpOnly, SameSite bir çerezde tutun; bir istemci SDK'sı depolama gerektiriyorsa (Supabase, Firebase) sıkı bir Content-Security-Policy kullanın, üçüncü taraf betikleri az tutun ve kısa ömürlü token'lar kullanın."
+  },
+  "cors.origin-reflected-credentials": {
+   "title": "CORS, kimlik bilgileriyle birlikte her origin'e güveniyor",
+   "description": "Sunucu saldırganın gönderdiği Origin'i Access-Control-Allow-Origin'de aynen geri döndürüyor ve kimlik bilgilerine izin veriyor. Oturumu açık bir kullanıcının ziyaret ettiği herhangi bir site, bu API'den onun verilerini okuyabilir.",
+   "remediation": "Origin başlığını birebir eşleşen bir izin listesiyle karşılaştırın (alt dize veya sonek eşleşmesiyle değil) ve asla körü körüne geri yansıtmayın. Express: `cors({ origin: ['https://app.example.com'], credentials: true })`."
+  },
+  "cors.origin-reflected": {
+   "title": "CORS her origin'i geri yansıtıyor",
+   "description": "Her origin yanıtları okuyabiliyor. Kimlik bilgisi olmadan bu `*` ile aynıdır; herkese açık veri için sorun değil, ama API bir gün kullanıcıya özel veri sunarsa risklidir.",
+   "remediation": "Access-Control-Allow-Origin'i ihtiyacı olan origin'lerle sınırlayın ya da gerçekten herkese açık uç noktalar için açıkça `*` kullanın."
+  },
+  "disclosure.server-version": {
+   "title": "Server başlığı yazılım sürümünü açık ediyor",
+   "description": "Kesin sürüm numaraları, saldırganların hiç deneme yapmadan altyapınızın bilinen açıklarını bulmasını sağlar.",
+   "remediation": "Sürüm bilgisini gizleyin. Nginx: `server_tokens off;`  Apache: `ServerTokens Prod` ve `ServerSignature Off`."
+  },
+  "disclosure.powered-by": {
+   "title": "Yanıt başlıkları framework'ü açık ediyor",
+   "description": "X-Powered-By gibi başlıklar framework'ü (çoğu zaman sürümüyle) ilan eder; bu, saldırganların uygun açığı seçmesini kolaylaştırır.",
+   "remediation": "Başlığı kaldırın. Express: `app.disable('x-powered-by')`  PHP: `expose_php = Off`  ASP.NET: `<httpRuntime enableVersionHeader=\"false\" />`."
+  },
+  "disclosure.stack-trace": {
+   "title": "Hata sayfası stack trace veya iç ayrıntıları sızdırıyor",
+   "description": "Ayrıntılı hata çıktısı dosya yollarını, kütüphane sürümlerini, SQL sorgularını veya kod yapısını ortaya çıkarır; bu da hedefli saldırıları çok kolaylaştırır.",
+   "remediation": "Canlı ortamda genel hata sayfaları döndürün, ayrıntıları yalnızca sunucu tarafında loglayın. Framework'ün canlı ortam modunun açık olduğundan emin olun (NODE_ENV=production, APP_DEBUG=false, DEBUG=False...)."
+  },
+  "disclosure.debug-mode": {
+   "title": "Framework hata ayıklama (debug) modu açık",
+   "description": "Debug sayfaları yapılandırmayı, ortam değişkenlerini ve kaynak kodu gösterir; bazıları (Werkzeug hata ayıklayıcısı gibi) sunucuda kod çalıştırmaya bile izin verir.",
+   "remediation": "Yayındaki her ortamda debug modunu kapatın: Django `DEBUG = False`, Flask `debug=False`, Laravel `APP_DEBUG=false`, Rails `config.consider_all_requests_local = false`."
+  },
+  "disclosure.security-txt": {
+   "title": "Güvenlik iletişim bilgisi yayınlanmamış (security.txt)",
+   "description": "security.txt (RFC 9116), açık bulan araştırmacılara bunu size nasıl bildireceklerini söyler. Olmadığında bildirimler kaybolur ya da doğrudan kamuya açıklanır.",
+   "remediation": "En az `Contact: mailto:security@alan-adiniz` ve `Expires: <bir yıl içinde bir tarih>` içeren /.well-known/security.txt yayınlayın. Oluşturucu: https://securitytxt.org/"
+  }
+ }
+}

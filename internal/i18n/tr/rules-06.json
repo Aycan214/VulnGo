@@ -1,0 +1,139 @@
+{
+ "rules": {
+  "markup.jsonld-invalid": {
+   "title": "Yapılandırılmış veri ayrıştırılamıyor",
+   "description": "Bir JSON-LD bloğu geçerli JSON değil; arama motorları onu tamamen yok sayar: bu sayfalar için zengin sonuç (fiyat, puan, SSS, breadcrumb) çıkmaz.",
+   "remediation": "JSON sözdizimini düzeltin (çoğu zaman sondaki fazla virgül, kaçışsız tırnak veya boş kalmış bir şablon değişkeni) ve sayfayı Google'ın Zengin Sonuçlar Testi'nde deneyin."
+  },
+  "markup.jsonld-incomplete": {
+   "title": "Yapılandırılmış veride zorunlu özellikler eksik",
+   "description": "Yapılandırılmış veri öğelerinde Google'ın zengin sonuç için istediği özellikler eksik (örneğin fiyatsız bir Product, başlıksız bir Article); zengin sonuç olarak görünmezler.",
+   "remediation": "Kanıtta listelenen eksik özellikleri ekleyin; Google'ın yapılandırılmış veri dokümantasyonu her tür için zorunlu olanları listeler."
+  },
+  "markup.jsonld-missing": {
+   "title": "Yapılandırılmış veri yok",
+   "description": "Taranan sayfaların hiçbirinde yapılandırılmış veri (JSON-LD veya microdata) yok. Bu veri arama motorlarına sayfanın ne hakkında olduğunu söyler ve zengin sonuçları açar: logonuz ve adınız, breadcrumb'lar, ürün fiyatı ve stoğu, SSS'ler, etkinlikler.",
+   "remediation": "JSON-LD ekleyin: ana sayfada Organization ve WebSite, ürün sayfalarında Product, uygun yerlerde BreadcrumbList ve Article."
+  },
+  "markup.product-schema-missing": {
+   "title": "Product yapılandırılmış verisi olmayan ürün sayfaları",
+   "description": "Bir şey satan sayfalarda (fiyat ve satın al düğmesi) Product yapılandırılmış verisi yok; Google arama sonuçlarında ve Alışveriş'te fiyat, stok durumu ve puanları gösteremez.",
+   "remediation": "Name, image ve offers (price, priceCurrency, availability) içeren Product JSON-LD ekleyin. Çoğu e-ticaret sisteminde bunun için bir ayar veya eklenti vardır."
+  },
+  "markup.hreflang-invalid": {
+   "title": "hreflang geçersiz dil veya bölge kodları kullanıyor",
+   "description": "hreflang değerleri, isteğe bağlı ISO 3166-1 bölgesiyle birlikte bir ISO 639-1 dil kodu (en, en-GB, tr-TR, es-419) ya da x-default olmalıdır. Geçersiz kodlar (en-UK, jp, turkish) yok sayılır ve ziyaretçiler yanlış dil sürümünü görür.",
+   "remediation": "`en-GB` (`en-UK` değil), `ja` (`jp` değil), `tr` veya `tr-TR` gibi kodlar kullanın."
+  },
+  "markup.hreflang-incomplete": {
+   "title": "hreflang linkleri karşılıklı değil",
+   "description": "Dil sürümleri birbirine (ve kendilerine) link vermelidir. A sayfası B'yi Almanca sürümü olarak gösterir ama B, A'ya geri link vermezse arama motorları bu çifti yok sayar.",
+   "remediation": "Her dil sürümüne, kendisine olanı da içeren aynı tam hreflang link setini ve bir x-default verin."
+  },
+  "markup.hreflang-missing": {
+   "title": "hreflang'siz çok dilli site",
+   "description": "Sitede birden fazla dilde sayfa var ama hreflang linkleri yok; arama motorları ziyaretçilere yanlış dil sürümünü gösterebilir.",
+   "remediation": "Her sayfanın her dil sürümü için `<link rel=\"alternate\" hreflang=\"…\" href=\"…\">` ekleyin (ya da sitemap'te), ayrıca `x-default`."
+  },
+  "markup.multiple-h1": {
+   "title": "Birden fazla h1 içeren sayfalar",
+   "description": "Bir sayfadaki birden fazla h1 başlığı, arama motorları ve ekran okuyucu kullanıcıları için sayfanın konusunu bulanıklaştırır (geçerli HTML'dir ama tek ana başlık daha anlaşılırdır).",
+   "remediation": "Sayfanın ana konusuyla tek bir h1 bırakın, bölümler için h2-h6 kullanın."
+  },
+  "markup.title-length": {
+   "title": "Çok uzun veya çok kısa başlıklar",
+   "description": "Google bir başlığın yaklaşık 50-60 karakterini gösterir; daha uzun başlıklar arama sonuçlarında kesilir, çok kısa olanlar en önemli sıralama ve tıklama sinyalini boşa harcar.",
+   "remediation": "Yaklaşık 30-60 karakterlik başlıklar yazın: önce sayfanın konusu, en sonda marka."
+  },
+  "markup.description-length": {
+   "title": "Çok uzun veya çok kısa meta açıklamalar",
+   "description": "Arama sonuçları meta açıklamanın yaklaşık 150-160 karakterini gösterir; daha uzun olanlar kesilir, çok kısa olanların yerine çoğu zaman rastgele sayfa metni konur.",
+   "remediation": "Sayfayı özetleyen ve tıklamaya davet eden, yaklaşık 70-160 karakterlik açıklamalar yazın."
+  },
+  "markup.twitter-card-missing": {
+   "title": "twitter:card etiketi yok",
+   "description": "`twitter:card` olmadan X'te paylaşılan linkler, Open Graph etiketleri olsa bile küçük ya da hiç önizleme göstermez.",
+   "remediation": "`<meta name=\"twitter:card\" content=\"summary_large_image\">` ekleyin."
+  },
+  "markup.og-image-broken": {
+   "title": "Link önizleme görseli bozuk veya çok küçük",
+   "description": "Başlangıç sayfasının og:image'ı yüklenemiyor, mutlak bir URL değil ya da büyük önizlemeler için çok küçük; WhatsApp, LinkedIn, Facebook, Slack veya X'te paylaşılan linkler görselsiz görünür.",
+   "remediation": "Giriş istemeden 200 döndüren, 5 MB'tan küçük, 1200x630 JPEG veya PNG'ye giden mutlak bir https:// URL kullanın."
+  },
+  "markup.app-icons": {
+   "title": "Ana ekran simgesi, manifest veya tema rengi eksik",
+   "description": "Telefonlar, ziyaretçiler siteyi ana ekrana eklediğinde veya paylaştığında apple-touch-icon ve web uygulaması manifest'ini, tarayıcı çubuğu için theme-color'ı kullanır. Bunlar olmadan bulanık bir ekran görüntüsü veya bir harf gösterilir.",
+   "remediation": "180x180 bir `apple-touch-icon`, ad ve 192/512 px simgeler içeren bir `manifest.webmanifest` ve `<meta name=\"theme-color\">` ekleyin."
+  },
+  "markup.manifest-invalid": {
+   "title": "Web uygulaması manifest'i bozuk veya varsayılan halinde",
+   "description": "Link verilen web uygulaması manifest'i yüklenemiyor veya ayrıştırılamıyor, adı ya da 192/512 px simgeleri eksik, ya da hâlâ bir başlangıç şablonunun adını taşıyor.",
+   "remediation": "Uygulamanızın `name`, `short_name`, `icons` (192 ve 512 px), `start_url` ve `display` değerlerini içeren geçerli bir JSON sunun."
+  },
+  "performance.compression-missing": {
+   "title": "Metin yanıtları sıkıştırılmıyor",
+   "description": "HTML, JavaScript ve CSS sıkıştırılmadan gönderiliyor. gzip veya Brotli bunları genellikle %70-90 küçültür; bu da mobil ağlarda ilk sayfa yüklemesini doğrudan hızlandırır.",
+   "remediation": "Web sunucusunda veya CDN'de sıkıştırmayı açın. Nginx: `gzip on; gzip_types text/css application/javascript application/json image/svg+xml;` (ya da brotli). Express: `app.use(compression())`. Çoğu CDN bunu otomatik yapar."
+  },
+  "performance.http2-missing": {
+   "title": "HTTP/2 açık değil",
+   "description": "Sunucu yalnızca HTTP/1.1 konuşuyor; tarayıcılar birden fazla bağlantı açıp kaynakları her bağlantıda tek tek yüklemek zorunda kalır.",
+   "remediation": "Web sunucusunda veya yük dengeleyicide HTTP/2'yi açın. Nginx: `listen 443 ssl; http2 on;` (eski sürümlerde `listen 443 ssl http2;`). Çoğu CDN HTTP/2 ve HTTP/3'ü hazır destekler."
+  },
+  "performance.slow-response": {
+   "title": "Sunucu yavaş cevap veriyor",
+   "description": "Ana sayfanın ilk bayt süresi yüksek. Sayfadaki her şey onu bekler ve Google 0,8 saniyenin üstünü iyileştirilmesi gereken olarak görür.",
+   "remediation": "İsteği sunucuda profilleyin (yavaş veritabanı sorguları, eksik indeksler, N+1 sorgular, önbellek yokluğu). Oluşturulan sayfaları önbelleğe alın ya da sitenin önüne bir CDN koyun."
+  },
+  "performance.redirect-chain": {
+   "title": "Sayfa yüklenmeden önce yönlendirme zinciri",
+   "description": "Adres sayfaya ulaşmadan önce birden fazla kez yönleniyor. Her adım tam bir gidiş-dönüş süresine mal olur; özellikle mobilde yavaştır.",
+   "remediation": "Tek adımda doğrudan son URL'ye yönlendirin (örn. http://example.com'dan doğrudan https://www.example.com/tr/'ye)."
+  },
+  "performance.cache-headers-missing": {
+   "title": "Statik dosyalar önbellek başlıkları olmadan sunuluyor",
+   "description": "JavaScript ve CSS dosyalarında Cache-Control veya Expires başlığı yok; tarayıcılar her ziyarette onları yeniden kontrol eder veya yeniden indirir.",
+   "remediation": "Adında hash olan dosyaları (app.3f9a1c.js) `Cache-Control: public, max-age=31536000, immutable` ile, HTML'i kısa bir max-age veya `no-cache` ile sunun."
+  },
+  "performance.heavy-page": {
+   "title": "Sayfa çok fazla kod indiriyor",
+   "description": "Sayfanın HTML'i veya JavaScript'i çok büyük. Yavaş ağlardaki telefonlar sayfa kullanılabilir hale gelmeden önce onu indirip ayrıştırmak için saniyeler harcar.",
+   "remediation": "JavaScript paketini bölün (code splitting / rotaları tembel yükleme), kullanılmayan kütüphaneleri kaldırın ve HTML'e büyük veri gömmekten kaçının."
+  },
+  "performance.render-blocking": {
+   "title": "Betikler sayfanın çizilmesini engelliyor",
+   "description": "<head> içindeki `defer` veya `async` olmayan dış betikler, her biri indirilip çalışana kadar tarayıcının hiçbir şey göstermesini engeller. Mobil ağlarda bu ilk boyamayı (LCP) saniyelerce geciktirir.",
+   "remediation": "DOM'a ihtiyaç duyan betiklere `defer` ekleyin (analiz gibi bağımsız olanlara `async`) ya da onları <body>'nin sonuna taşıyın. `type=\"module\"` betikler otomatik olarak ertelenir."
+  },
+  "performance.large-images": {
+   "title": "Görseller çok büyük",
+   "description": "Görseller çoğu zaman sayfanın en ağır kısmıdır; birkaç megabaytlık fotoğraflar sayfaları telefonlarda yavaşlatır, Largest Contentful Paint'i ve SEO'yu kötüleştirir.",
+   "remediation": "Görselleri gösterildikleri boyuta küçültün, sıkıştırın ve WebP veya AVIF sunun (yedekli `<picture>`). Çoğu framework'ün bunu yapan bir görsel bileşeni vardır (Next.js `<Image>`, Nuxt Image, Astro `<Image>`)."
+  },
+  "performance.image-dimensions": {
+   "title": "Genişlik ve yüksekliği olmayan görseller",
+   "description": "Genişlik ve yükseklik olmadan tarayıcı görsel için yer ayıramaz; görsel yüklenince içerik kayar (Cumulative Layout Shift). Boyutu CSS de sabitleyebilir; bunu statik analiz göremez.",
+   "remediation": "Görselin gerçek oranlarıyla `width` ve `height` nitelikleri ekleyin (CSS yine ölçekleyebilir) ya da CSS'te `aspect-ratio` ayarlayın."
+  },
+  "performance.dev-build": {
+   "title": "Canlı ortamda geliştirme derlemesi",
+   "description": "Site bir geliştirme derlemesi (geliştirme modunda React, Vue veya Angular) sunuyor ya da anlık yeniden yüklemeli bir geliştirme sunucusundan yayında (Vite, webpack-dev-server, next dev). Geliştirme derlemeleri birkaç kat daha büyük ve yavaştır, iç uyarılar basar; geliştirme sunucuları trafik için yapılmamıştır ve dosya sızdırma açıkları yaşamıştır.",
+   "remediation": "Canlı derlemeyi yayına alın: npm run build, sonra çıktıyı NODE_ENV=production ile sunun (next start, statik bir hosting ya da framework'ün canlı ortam sunucusu). Herkese açık bir sunucuda asla npm run dev, vite veya next dev çalıştırmayın."
+  },
+  "performance.no-cdn": {
+   "title": "Sitenin önünde CDN veya WAF yok",
+   "description": "Yanıt başlıkları hiçbir CDN veya web uygulaması güvenlik duvarı (Cloudflare, CloudFront, Fastly, Akamai, Vercel, Netlify, Bunny, Sucuri, ...) göstermiyor. Sunucudan uzaktaki ziyaretçiler daha uzun bekler ve sunucu botlar ve istek selleri dahil her isteği karşılar.",
+   "remediation": "Sitenin önüne bir CDN koyun (çoğunun ücretsiz katmanı var); statik dosyaları ziyaretçilere yakın önbellekler ve kötü niyetli trafiği süzer."
+  },
+  "performance.no-http3": {
+   "title": "HTTP/3 sunulmuyor",
+   "description": "Sunucu HTTP/3'ü duyurmuyor (Alt-Svc: h3). HTTP/3 daha hızlı bağlanır ve paket kaybeden mobil ağlarla daha iyi başa çıkar.",
+   "remediation": "CDN'de veya web sunucusunda HTTP/3'ü açın (Cloudflare ve çoğu CDN'de tek bir anahtar; nginx 1.25+ quic ile destekler)."
+  },
+  "performance.no-ipv6": {
+   "title": "Siteye IPv6 ile erişilemiyor",
+   "description": "Sunucunun AAAA kaydı yok. Birçok mobil ağ önce IPv6 kullanır ve yalnızca IPv4 olan sitelere çeviri ağ geçitleri üzerinden ulaşır; bu da gecikme ekler.",
+   "remediation": "Bir AAAA kaydı ekleyin (CDN'ler ve çoğu hosting bunu sağlar) ve web sunucusunun IPv6'da dinlediğinden emin olun."
+  }
+ }
+}

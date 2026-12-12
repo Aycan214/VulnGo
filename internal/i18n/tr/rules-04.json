@@ -1,0 +1,94 @@
+{
+ "rules": {
+  "legal.notice-incomplete": {
+   "title": "Aydınlatma metninde zorunlu bilgiler eksik",
+   "description": "Aydınlatma metni (KVKK) / gizlilik politikası (GDPR) kanunun istediği bazı maddeleri içermiyor. KVKK madde 10; veri sorumlusunun kimliğini, işleme amaçlarını, verilerin kimlere ve hangi amaçla aktarılabileceğini, toplama yöntemi ve hukuki sebebini ve madde 11'deki hakları ister. GDPR madde 13-14 ayrıca hukuki dayanağı, saklama süresini, denetim otoritesine şikâyet hakkını ve AB dışına aktarımları ister.",
+   "remediation": "Kanıtta listelenen eksik maddelerle metni tamamlayın, mümkünse bir avukatla. KVKK'nın \"Aydınlatma Yükümlülüğünün Yerine Getirilmesi Rehberi\" ve EDPB şeffaflık rehberi her maddeyi açıklar."
+  },
+  "legal.consent-bundled": {
+   "title": "Aydınlatma metni bir onay kutusuna bağlanmış",
+   "description": "Bir form ziyaretçilerden \"aydınlatma metnini okudum, onaylıyorum\" kutusunu işaretlemesini istiyor. Kişisel Verileri Koruma Kurulu'nun 2026/347 sayılı ilke kararı (Resmî Gazete, 24 Mart 2026), aydınlatma ile açık rızanın ayrı metinler ve ayrı beyanlar olması gerektiğine ve bilgilendirmenin bir onaya bağlanamayacağına hükmediyor.",
+   "remediation": "Aydınlatma metnini yalnızca bilgi olarak gösterin (link, onay kutusu olmadan). Açık rızaya dayanıyorsanız onu ayrı, isteğe bağlı bir onay kutusu ve ayrı bir açık rıza metniyle isteyin."
+  },
+  "legal.form-notice-missing": {
+   "title": "Formlar aydınlatma metni olmadan kişisel veri topluyor",
+   "description": "Formlar kişisel veri (e-posta, telefon, ad) istiyor ama verinin toplandığı yerde aydınlatma metnine link göstermiyor. KVKK ve GDPR, verinin toplandığı anda bilgilendirme ister.",
+   "remediation": "Her formun altına aydınlatma metnine link veren kısa bir satır ekleyin (\"Kişisel verileriniz aydınlatma metnimiz kapsamında işlenir\")."
+  },
+  "legal.cookie-policy-incomplete": {
+   "title": "Çerez politikası sitenin ayarladığı çerezlerden bahsetmiyor",
+   "description": "Site, ne çerez politikasının ne de aydınlatma metninin (adıyla veya sağlayıcısıyla) bahsettiği izleme çerezleri ayarlıyor. Ziyaretçiler, kendilerine söylenmeyen çerezlere bilgilendirilmiş onay veremez.",
+   "remediation": "Her çerezi (adı, sağlayıcısı, amacı, süresi) çerez politikasında listeleyin ya da listeyi onay platformunuzun çerez tarayıcısıyla oluşturun."
+  },
+  "legal.terms-missing": {
+   "title": "Kullanım koşulları yok",
+   "description": "Kullanım veya satış koşullarına bir link bulunamadı. Koşullar sitenin kullanım kurallarını belirler ve sorumluluğunuzu sınırlar; mağazaların satış koşullarına ihtiyacı vardır.",
+   "remediation": "Kullanım koşullarını (mağaza için satış koşullarını da) yayınlayın ve alt bilgide link verin."
+  },
+  "legal.shop-info-missing": {
+   "title": "Online mağazalar için zorunlu satıcı bilgileri eksik",
+   "description": "Türkiye'deki online mağazalar, ana sayfadan doğrudan ulaşılabilen bir \"İletişim\" başlığı altında şunları göstermelidir: ticaret unvanı, MERSİS numarası ve merkez adresi (şahıs işletmeleri: ad, vergi kimlik numarası ve adres), KEP adresi, e-posta ve telefon, bağlı olduğu meslek odası (Elektronik Ticaret Aracı Hizmet Sağlayıcı ve Elektronik Ticaret Hizmet Sağlayıcılar Hakkında Yönetmelik, 29.12.2022, madde 5).",
+   "remediation": "Eksik bilgileri ana sayfadan link verilen iletişim sayfasına ekleyin."
+  },
+  "legal.distance-sales-missing": {
+   "title": "Mesafeli satış ve iade bilgilerine link yok",
+   "description": "Mağaza hiçbir mesafeli satış sözleşmesine, ön bilgilendirme formuna veya iade / cayma hakkı sayfasına link vermiyor. Türkiye ve AB'de tüketicinin 14 günlük cayma hakkı vardır ve satın almadan önce bilgilendirilmelidir; bilgilendirilmezse süre bir yıla kadar uzayabilir. (Bunların genellikle gösterildiği ödeme adımını vulngo göremez.)",
+   "remediation": "Mesafeli satış sözleşmesine, ön bilgilendirme formuna ve iade/cayma koşullarına alt bilgide link verin ve siparişten önce ödeme adımında gösterin."
+  },
+  "legal.newsletter-consent": {
+   "title": "Açık onay kutusu olmayan bülten kaydı",
+   "description": "Bir bülten veya kampanya kayıt formunda onay kutusu yok. Türkiye'de ticari elektronik iletiler alıcının önceden onayını ve bu onayın İYS'ye (İleti Yönetim Sistemi) kaydını gerektirir; AB'de onay açık ve kanıtlanabilir olmalıdır (çift onay yaygın uygulamadır).",
+   "remediation": "Kısa bir onay metniyle işaretlenmemiş bir onay kutusu ekleyin, onayı kaydedin (Türkiye'de İYS'ye de kaydedin) ve bir onay e-postası gönderin."
+  },
+  "legal.transfers-abroad": {
+   "title": "Ziyaretçi verisi yurt dışındaki servislere gidiyor",
+   "description": "Sayfalar ziyaretçi verisini Türkiye dışında bulunan servislere (analiz, reklam, font, canlı destek) gönderiyor. KVKK madde 9'a göre (2024'te 7499 sayılı Kanun'la değişik) yurt dışına aktarım hukuki bir mekanizma gerektirir; tipik olarak Kurul'un standart sözleşmesi, imzadan sonraki beş iş günü içinde Kurul'a bildirilir. Bu aktarımlar aydınlatma metninde de belirtilmelidir.",
+   "remediation": "Bu sağlayıcıları aydınlatma metninde sayın, her biri için hangi aktarım mekanizmasının geçerli olduğunu kontrol edin (standart sözleşmeleri çoğu zaman sağlayıcı sunar) ve ihtiyacınız olmayan servisleri kaldırın."
+  },
+  "legal.impressum-missing": {
+   "title": "Impressum (yasal bildirim) yok",
+   "description": "Almanca ve Alman/Avusturya işletmelerine ait sitelerde kolay bulunan ve her zaman erişilebilen bir Impressum olmalıdır (Mayıs 2024'ten beri Digitale-Dienste-Gesetz § 5, önceden TMG § 5; Avusturya: ECG ve MedienG). Eksik Impressum, pahalı ihtarnamelerin (Abmahnung) yaygın bir nedenidir.",
+   "remediation": "Her sayfadan link verilen bir \"Impressum\" sayfası ekleyin (ad, adres, iletişim, sicil kaydı, KDV numarası)."
+  },
+  "legal.accessibility-statement": {
+   "title": "Erişilebilirlik beyanı yok",
+   "description": "28 Haziran 2025'ten beri Avrupa Erişilebilirlik Yasası, AB'deki e-ticaret ve birçok tüketici hizmetinin erişilebilirlik şartlarını karşılamasını ve bunu nasıl yaptığını yayınlamasını (genellikle bir erişilebilirlik beyanıyla) zorunlu kılıyor. Hizmet sunan mikro işletmeler muaftır.",
+   "remediation": "Bir erişilebilirlik beyanı yayınlayın (uyum düzeyi, bilinen kısıtlar, geri bildirim iletişimi) ve alt bilgide link verin."
+  },
+  "legal.server-country": {
+   "title": "Sunucunun bulunduğu yer",
+   "description": "Web sunucusunun IP adresinin ülkesi ve ağı. Kişisel veriyi Türkiye (veya AB) dışında barındırmak KVKK madde 9 (GDPR bölüm V) kapsamında yurt dışına aktarım sayılır; bir mekanizmayla kapsanmalı ve açıklanmalıdır. Bir CDN'in arkasında yalnızca CDN'in uç noktası görünür.",
+   "remediation": "Barındırma yerinin aydınlatma metninde belirtildiğini ve bir aktarım mekanizmasıyla kapsandığını kontrol edin."
+  },
+  "migration.missing-redirects": {
+   "title": "Eski URL'ler yeni sitede yok",
+   "description": "Eski sitenin adresleri yeni sitede cevap vermek veya yönlendirmek yerine hata döndürüyor. Bunlara giden her link, yer imi ve arama sonucu bozulur; o sayfaların kazandığı sıralamalar ve backlink'ler kaybolur. Yeniden yayına alınan sitelerin arama trafiği kaybetmesinin en yaygın yolu budur.",
+   "remediation": "Her eski URL'den en yakın yeni sayfaya 301 yönlendirmesi ekleyin (web sunucusunda, framework'te veya CMS'te bir yönlendirme haritası) ve eksik kalmayana kadar vulngo'yu --old-urls ile tekrar çalıştırın."
+  },
+  "migration.temporary-redirects": {
+   "title": "Eski URL'ler geçici yönlendiriliyor (302/307)",
+   "description": "Eski adresler 302 veya 307 ile yönleniyor; bu, arama motorlarına taşınmanın geçici olduğunu söyler. Arama motorları eski URL'leri indekste tutar ve sıralama sinyallerini yavaş aktarır ya da hiç aktarmaz.",
+   "remediation": "Site taşımada kalıcı yönlendirme (301 veya 308) kullanın."
+  },
+  "migration.redirect-chains": {
+   "title": "Eski URL'ler yönlendirme zincirinden geçiyor",
+   "description": "Eski adresler yeni sayfalarına ancak birkaç yönlendirmeden sonra ulaşıyor (örn. http → https → www → yeni yol). Her adım zaman kaybettirir ve arama motorları uzun zincirleri takip etmeyi bırakabilir.",
+   "remediation": "Her eski URL'yi tek bir 301 ile doğrudan son yeni adresine yönlendirin."
+  },
+  "migration.homepage-redirects": {
+   "title": "Eski URL'lerin hepsi ana sayfaya yönleniyor",
+   "description": "Birçok eski adres eşleşen yeni sayfa yerine ana sayfaya yönleniyor. Google bunu soft 404 sayar: eski sayfaların sıralaması aktarılmaz ve ziyaretçiler aradıklarını bulamaz.",
+   "remediation": "Her eski URL'yi en ilgili yeni sayfaya eşleyin; gerçekten kaldırılmış içerik 404 veya 410 döndürsün."
+  },
+  "migration.summary": {
+   "title": "Eski URL'ler yeni sitede kontrol edildi",
+   "description": "Eski sitenin adreslerinin yeni sitede nasıl davrandığı: olduğu gibi kalan, yönlendirilen veya eksik olanlar.",
+   "remediation": "Eski URL listesini saklayın ve her yönlendirme değişikliğinden sonra kontrolü tekrar çalıştırın."
+  },
+  "migration.dns-ttl": {
+   "title": "Sunucu değişimi için DNS TTL süresi uzun",
+   "description": "Alan adının DNS kayıtları uzun süre önbellekte tutuluyor. Alan adını yeni sunucuya yönlendirdiğinizde ziyaretçiler ve arama motorları, önbellekteki kayıt süresi dolana kadar eski sunucuya gitmeye devam edebilir.",
+   "remediation": "Geçişten en az bir TTL süresi önce A/AAAA/CNAME kayıtlarının TTL'ini 300 saniyeye düşürün; geçişten birkaç gün sonra tekrar yükseltin."
+  }
+ }
+}

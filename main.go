@@ -26,6 +26,7 @@ import (
 	"github.com/Aycan214/vulngo/internal/browser"
 	"github.com/Aycan214/vulngo/internal/checks"
 	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/reporter"
 	"github.com/Aycan214/vulngo/internal/scanner"
 	"github.com/Aycan214/vulngo/internal/theme"
@@ -183,6 +184,11 @@ func run(args []string) int {
 		}
 		args = append([]string{"--repo", dir}, rest...)
 	}
+	// The output language: VULNGO_LANG, overridden by --lang (or the config).
+	if err := i18n.SetLang(os.Getenv("VULNGO_LANG")); err != nil {
+		fmt.Fprintf(os.Stderr, "Error: VULNGO_LANG: %v\n", err)
+		return exitError
+	}
 	if len(args) == 0 {
 		if isTerminal(os.Stdin) && isTerminal(os.Stdout) {
 			offerBrowserInstall(ctx, "")
@@ -201,6 +207,7 @@ func run(args []string) int {
 	fs.SetOutput(io.Discard)
 	target := fs.String("u", "", "Target URL to scan, e.g. https://staging.example.com")
 	headers := &headerFlag{}
+	lang := fs.String("lang", "", "Report language: en (default) or tr (Turkish); VULNGO_LANG works too")
 	authScreenshots := fs.Bool("auth-screenshots", false, "Keep page screenshots in a logged-in scan (left out by default: they can show account data)")
 	authState := fs.String("auth-state", "", "Playwright storage state file saved after logging in (cookies and localStorage); only the target's own entries are used")
 	fs.Var(headers, "H", "Header sent to the target site only, 'Name: value' or @file with one per line (repeatable; e.g. the session cookie to scan behind login; VULNGO_HEADERS works too)")
@@ -282,6 +289,11 @@ func run(args []string) int {
 	}
 	if err := applyConfig(fs, cfg); err != nil {
 		return usageError(err.Error())
+	}
+	if strings.TrimSpace(*lang) != "" {
+		if err := i18n.SetLang(*lang); err != nil {
+			return usageError("--lang: " + err.Error())
+		}
 	}
 
 	if *target == "" && len(positional) == 1 {
@@ -440,6 +452,7 @@ func run(args []string) int {
 	}
 
 	checks.AddFrameworkFixes(ctx, t, rep)
+	reporter.Localize(rep)
 	if list := splitCSV(*importSARIF); len(list) > 0 {
 		imported, rules, tools, err := reporter.ImportSARIF(list)
 		if err != nil {

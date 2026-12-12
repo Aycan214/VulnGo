@@ -1,0 +1,144 @@
+{
+ "rules": {
+  "mobile.horizontal-scroll": {
+   "title": "Sayfa telefon ekranından geniş",
+   "description": "Telefonda sayfa yana kayıyor: bir eleman ekrandan geniş, metin kesiliyor ve düzen bozuk görünüyor. Google'ın mobil öncelikli indekslemesi sayfaları telefon sürümüne göre sıralar.",
+   "remediation": "Kanıtta adı geçen elemanı bulun (çoğu zaman bir tablo, geniş bir görsel, sabit genişlikli bir kapsayıcı veya uzun bir URL) ve ona `max-width: 100%` verin, tabloları kaydırılabilir bir kapsayıcıya alın (`overflow-x: auto`), uzun kelimeler için `overflow-wrap: anywhere` kullanın."
+  },
+  "mobile.tap-targets": {
+   "title": "Düğmeler ve linkler dokunmak için çok küçük",
+   "description": "24x24 CSS pikselden küçük etkileşimli elemanlar birbirine çok yakın; ziyaretçiler yanlış olana dokunuyor. WCAG 2.2 başarı kriteri 2.5.8 (Hedef Boyutu, Asgari) 24x24 px veya yeterli boşluk ister.",
+   "remediation": "Simgelere ve küçük linklere en az 24x24 px dokunma alanı verin (padding de sayılır), birincil eylemler için ideal olarak 44-48 px, ve komşu hedefler arasında boşluk bırakın."
+  },
+  "mobile.small-text": {
+   "title": "Metin telefonda okunamayacak kadar küçük",
+   "description": "Telefon düzeninde metnin büyük kısmı 12 px'in altında; ziyaretçiler okumak için iki parmakla yakınlaştırmak zorunda kalıyor.",
+   "remediation": "Mobilde gövde metni için 16 px temel font boyutu kullanın ve okunması gereken hiçbir şeyde 12 px'in altına inmeyin."
+  },
+  "mobile.intrusive-popup": {
+   "title": "Telefonda sayfayı bir açılır pencere kaplıyor",
+   "description": "Sayfa yüklenir yüklenmez bir açılır pencere veya katman telefon ekranının büyük kısmını kaplıyor (bülten, uygulama indirme, indirim). Google mobilde rahatsız edici ara ekranları olan sayfaları geri plana atar ve birçok ziyaretçi ayrılır. Kanunen zorunlu çerez ve yaş banner'ları muaftır ve raporlanmaz.",
+   "remediation": "Teklifi küçük bir banner olarak, bir gecikmeyle veya çıkış niyetinde gösterin; içeriği daha girişte kaplamayın ya da yalnızca masaüstünde gösterin."
+  },
+  "accessibility.img-alt-missing": {
+   "title": "Alternatif metni olmayan görseller",
+   "description": "Ekran okuyucular alt niteliği olmayan görselleri dosya adlarıyla okur (ya da atlar); görme engelli ziyaretçiler içeriklerini kaçırır. Arama motorları görsel aramada da alt metni kullanır. WCAG 2.2 başarı kriteri 1.1.1.",
+   "remediation": "Görseli anlatan kısa bir `alt` ekleyin (`alt=\"Kırmızı koşu ayakkabısı, yandan görünüm\"`). Tamamen dekoratif görsellere boş `alt=\"\"` verin ki ekran okuyucular atlasın."
+  },
+  "accessibility.form-label-missing": {
+   "title": "Etiketi olmayan form alanları",
+   "description": "Etiketi olmayan input, select ve textarea'lar yalnızca \"düzenleme alanı\" olarak okunur; ekran okuyucu kullanıcıları ne yazacağını bilemez. Etiketler alanın dokunma alanını da büyütür. WCAG 2.2 kriterleri 1.3.1 ve 4.1.2.",
+   "remediation": "Görünür bir `<label for=\"email\">`'i alanın `id`'sine bağlayın, alanı bir `<label>` içine alın ya da (yalnızca simgeli arama kutuları için) `aria-label` ekleyin."
+  },
+  "accessibility.button-name-missing": {
+   "title": "Erişilebilir adı olmayan düğmeler",
+   "description": "Metni veya etiketi olmayan, yalnızca simgeli düğmeler (hamburger menü, kapatma X'i, sepet simgesi) sadece \"düğme\" olarak okunur. WCAG 2.2 kriteri 4.1.2.",
+   "remediation": "Düğmeye `aria-label=\"Menüyü aç\"` ekleyin ya da içine görsel olarak gizli bir metin koyun (`<span class=\"sr-only\">Menüyü aç</span>`)."
+  },
+  "accessibility.link-name-missing": {
+   "title": "Metni olmayan linkler",
+   "description": "Yalnızca bir simge veya alt metni olmayan bir görsel içeren linkler URL'leriyle ya da \"link\" olarak okunur. Alt bilgideki sosyal medya simgelerinde tipiktir. WCAG 2.2 kriteri 2.4.4.",
+   "remediation": "Simge linklere bir `aria-label` (\"Instagram\"), içindeki görsele alt metin ya da görsel olarak gizli bir metin verin."
+  },
+  "accessibility.zoom-disabled": {
+   "title": "İki parmakla yakınlaştırma kapatılmış",
+   "description": "Viewport meta etiketi yakınlaştırmayı engelliyor (`user-scalable=no` veya 2'nin altında `maximum-scale`). Az gören ziyaretçiler telefonlarında metni büyütemez. WCAG 2.2 kriteri 1.4.4.",
+   "remediation": "`user-scalable=no` veya `maximum-scale` olmadan `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` kullanın."
+  },
+  "accessibility.iframe-title-missing": {
+   "title": "Başlığı olmayan gömülü çerçeveler",
+   "description": "Ekran okuyucular iframe'leri (haritalar, videolar, ödeme bileşenleri) başlıklarıyla okur; başlık yoksa kullanıcılar çerçevenin ne içerdiğini anlayamaz. WCAG 2.2 kriteri 4.1.2.",
+   "remediation": "Gömülü içeriği anlatan bir `title` ekleyin, örn. `<iframe title=\"Mağaza konumu haritası\" …>`."
+  },
+  "accessibility.positive-tabindex": {
+   "title": "Özel klavye sırası (0'dan büyük tabindex)",
+   "description": "Pozitif bir tabindex, elemanları klavye sırasının başına zorlar; klavye ve ekran okuyucu kullanıcıları için Tab tuşu sayfada öngörülemez şekilde atlar. WCAG 2.2 kriteri 2.4.3.",
+   "remediation": "`tabindex=\"0\"` kullanın (ya da hiç kullanmayın) ve sırayı HTML kaynağında düzeltin."
+  },
+  "contrast.text": {
+   "title": "Kontrastı çok düşük metin",
+   "description": "Metin, az gören kişilerin, yaşlı ziyaretçilerin ya da güneş altında telefon kullanan herkesin rahatça okuyabilmesi için arka planına göre çok açık (veya çok koyu). WCAG 2.2 kriteri 1.4.3, 4.5:1 (büyük metinde 3:1) ister.",
+   "remediation": "Oran 4.5:1'e ulaşana kadar metni koyulaştırın veya arka planı açın. Beyaz üzerinde açık gri genellikle suçludur: beyaz üzerinde geçen en açık gri #767676'dır."
+  },
+  "wcag.violation": {
+   "title": "Erişilebilirlik kuralı ihlal ediliyor (WCAG, axe-core)",
+   "description": "axe-core'un (Lighthouse, Microsoft Accessibility Insights ve çoğu erişilebilirlik denetiminin arkasındaki motor) otomatik bir WCAG 2.2 A/AA veya iyi uygulama kuralı, oluşturulmuş sayfada başarısız oldu. Otomatik kurallar WCAG sorunlarının kabaca üçte biri ile yarısını yakalar; kalanı elle inceleme gerektirir. Avrupa Erişilebilirlik Yasası, AB'deki birçok online mağaza ve hizmet için WCAG AA'yı yasal zorunluluk yapıyor.",
+   "remediation": "Kuralın link verilen axe-core rehberini açın, listelenen elemanları düzeltin ve yeniden tarayın. axe DevTools veya Accessibility Insights gibi tarayıcı eklentileri aynı kuralı canlı sayfada gösterir."
+  },
+  "keyboard.focus-invisible": {
+   "title": "Görünür odak göstergesi yok",
+   "description": "Bu linkler, düğmeler veya alanlar klavye odağı aldığında (Tab) ekranda hiçbir şey değişmiyor: çerçeve, kenarlık, gölge veya renk yok. Klavye veya anahtar cihazı kullananlar sayfada nerede olduklarını göremez (WCAG 2.4.7, Avrupa Erişilebilirlik Yasası'nın şartı). Genellikle genel bir outline: none, tarayıcının varsayılanını kaldırmıştır.",
+   "remediation": "Odak çerçevesini yerine bir şey koymadan kaldırmayın; :focus-visible'ı biçimlendirin, örn. a:focus-visible, button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }."
+  },
+  "keyboard.trap": {
+   "title": "Klavye odağı sıkışıp kalıyor",
+   "description": "Tab'a basınca odak bir elemanda durup ilerlemiyor ya da bir diyalog dışındaki küçük bir grupta dönüp duruyor; klavye kullanıcıları sayfanın geri kalanına ulaşamıyor (WCAG 2.1.2, A seviyesi bir hata).",
+   "remediation": "Odağı yakalayan betiği veya bileşeni kaldırın (çoğu zaman gömülü bir oynatıcı, harita, canlı destek bileşeni veya özel bir select) ya da odağın Tab ve Escape ile oradan çıkmasını sağlayın."
+  },
+  "keyboard.skip-link": {
+   "title": "\"İçeriğe geç\" linki yok",
+   "description": "Sayfa uzun bir menüyle başlıyor ve ilk Tab durağı ana içeriğe atlayan bir link değil; klavye ve ekran okuyucu kullanıcıları her sayfada her menü öğesinden geçmek zorunda kalıyor (WCAG 2.4.1).",
+   "remediation": "İlk eleman olarak odaklanınca görünen <a class=\"skip-link\" href=\"#main\">İçeriğe geç</a> ekleyin ve ana içeriğe id=\"main\" verin."
+  },
+  "vitals.summary": {
+   "title": "Core Web Vitals (laboratuvar ölçümü)",
+   "description": "Gerçek bir tarayıcıda, emülasyonlu orta seviye bir telefonda (4 kat yavaş CPU, yavaş 4G) ölçülen Core Web Vitals; Lighthouse'un mobil profili gibi. Google bu metrikleri sıralamada kullanır; gerçek kullanıcı değerleri farklı olabilir.",
+   "remediation": "LCP'yi 2,5 saniyenin, CLS'yi 0,1'in ve Total Blocking Time'ı 200 ms'nin altında tutun. Yayından sonra gerçek kullanıcı verisine Google Search Console'da veya PageSpeed Insights'ta bakın."
+  },
+  "vitals.lcp-slow": {
+   "title": "Ana içerik yavaş görünüyor (LCP)",
+   "description": "Largest Contentful Paint (ana görselin veya metin bloğunun göründüğü an) orta seviye bir telefonda 2,5 saniyenin üstünde. Ziyaretçiler ayrılır ve Google yavaş sayfaları daha alt sıralara koyar.",
+   "remediation": "Ana görseli optimize edin (boyut, WebP/AVIF, `fetchpriority=\"high\"`, ilk ekranda tembel yükleme yok), ana içeriği sunucuda oluşturun, çizimi engelleyen betik ve CSS'i azaltın ve bir CDN kullanın."
+  },
+  "vitals.layout-shift": {
+   "title": "Sayfa içeriği yüklenirken kayıyor (CLS)",
+   "description": "Cumulative Layout Shift 0,1'in üstünde: sayfa yüklenirken metin ve düğmeler kayıyor (geç gelen görseller, reklamlar, banner'lar, web fontları); ziyaretçiler yanlış yere tıklıyor ve yerlerini kaybediyor.",
+   "remediation": "Görsellere, videolara, reklamlara ve gömülü içeriklere sabit boyut verin (width/height veya aspect-ratio), banner'lar için yer ayırın ve `font-display: optional` ya da boyutu ayarlanmış yedek fontlar kullanın."
+  },
+  "vitals.main-thread-blocked": {
+   "title": "JavaScript sayfayı kilitliyor (Total Blocking Time)",
+   "description": "Uzun JavaScript görevleri sayfa yüklenirken ana iş parçacığını 200 ms'den fazla kilitliyor; dokunma ve tıklamalar geç cevap veriyor. Total Blocking Time, Interaction to Next Paint'in (INP) laboratuvar karşılığıdır.",
+   "remediation": "Daha az JavaScript gönderin (code splitting, kullanılmayan kütüphane ve üçüncü taraf etiketleri kaldırmak), kritik olmayan betikleri erteleyin ve uzun görevleri bölün."
+  },
+  "vitals.transfer-size": {
+   "title": "İlk ziyaret çok fazla veri indiriyor",
+   "description": "Sayfanın ilk ziyarette indirdiği her şey (HTML, betikler, stiller, görseller, fontlar ve üçüncü taraf etiketler) birkaç megabayta ulaşıyor; bu, mobil veride yavaş ve pahalıdır.",
+   "remediation": "Görselleri sıkıştırıp küçültün, JavaScript paketlerini bölün, ilk ekranın altındaki medyayı tembel yükleyin ve ihtiyacınız olmayan üçüncü taraf etiketleri kaldırın."
+  },
+  "vitals.third-party-cpu": {
+   "title": "Üçüncü taraf betikler ana iş parçacığını meşgul ediyor",
+   "description": "Emülasyonlu orta seviye bir telefonda ölçülen sayfa yüklemesi sırasında başka alan adlarından gelen betikler (etiket yöneticileri, analiz, canlı destek, reklam, A/B testi) ana iş parçacığında uzun süre çalıştı. Onlar çalışırken sayfa dokunmalara cevap veremez; bu da Interaction to Next Paint'i ve dönüşümleri kötüleştirir.",
+   "remediation": "Kullanmadığınız etiketleri kaldırın, kalanları sayfa etkileşime hazır olduktan sonra yükleyin (defer, bir onay veya etkileşim tetikleyicisi, Partytown veya sunucu taraflı etiket yöneticisi) ve ağır bileşenlerin yerine tıklanınca onları yükleyen hafif bir yer tutucu koyun."
+  },
+  "assets.oversized-images": {
+   "title": "Görseller gösterildiklerinden büyük",
+   "description": "Görseller, telefon düzeninin gösterdiğinden (yüksek yoğunluklu ekranlar hesaba katılsa bile) çok daha yüksek çözünürlükte indiriliyor; veri boşa harcanıyor ve sayfa yavaşlıyor.",
+   "remediation": "`srcset`/`sizes` ile boyutlandırılmış sürümler sunun (ya da framework'ünüzün görsel bileşenini: Next.js `<Image>`, Nuxt Image, Astro `<Image>`) veya anında boyutlandıran bir görsel CDN'i kullanın."
+  },
+  "assets.legacy-image-format": {
+   "title": "WebP/AVIF yerine JPEG/PNG büyük görseller",
+   "description": "Büyük JPEG ve PNG görseller, aynı görsel kalitede WebP veya AVIF olarak kabaca %25-50 daha küçük olabilir; tüm modern tarayıcılar ikisini de destekler.",
+   "remediation": "Görselleri WebP veya AVIF'e dönüştürün (derleme adımı, görsel CDN'i ya da JPEG yedekli `<picture>`)."
+  },
+  "assets.offscreen-not-lazy": {
+   "title": "İlk ekranın çok altındaki görseller hemen yükleniyor",
+   "description": "İlk ekranın epey altındaki görseller sayfa yüklenirken indiriliyor ve ziyaretçilerin ilk gördüğü içerikle yarışıyor.",
+   "remediation": "İlk ekranın altındaki görsellere `loading=\"lazy\"` ekleyin (ilk ekrandaki ana görsele asla)."
+  },
+  "assets.unused-code": {
+   "title": "İndirilen ama kullanılmayan JavaScript ve CSS",
+   "description": "JavaScript ve CSS dosyalarının büyük kısmı sayfa yüklenirken çalışmıyor veya eşleşmiyor (DevTools Coverage). Yalnızca bir tıklamadan sonra gereken kod da burada sayılır; sayıları üst sınır olarak görün. Çok yüksek yüzdeler genellikle bütün kütüphanelerin, eski stillerin veya başka sayfaların kodunun her yere gönderildiği anlamına gelir.",
+   "remediation": "Paketleri rotaya göre bölün (dinamik `import()`), kullanılmayan kütüphaneleri ve ölü CSS'i kaldırın (PurgeCSS, Tailwind'in content ayarı) ve bileşenleri yalnızca gerektiğinde yükleyin."
+  },
+  "assets.third-party": {
+   "title": "Sayfaların yüklediği üçüncü taraf servisler",
+   "description": "Sayfaların yüklendiği dış alan adları (analiz, reklam, canlı destek bileşenleri, fontlar, CDN'ler) ve ne kadar indirdikleri. Her biri yükleme süresine mal olur ve ziyaretçilerinizin verisinin gittiği bir taraftır.",
+   "remediation": "Artık kullanmadığınız servisleri kaldırın, kalanları ana içerikten sonra yükleyin (`async`/`defer`, onaydan sonra) ve aydınlatma metninizde listeleyin."
+  },
+  "assets.font-display": {
+   "title": "Web fontları yüklenirken metin görünmüyor",
+   "description": "`font-display` olmayan web fontları, font indirilirken metni üç saniyeye kadar görünmez tutar (FOIT); bu da First Contentful Paint'i geciktirir.",
+   "remediation": "`@font-face` kurallarınıza `font-display: swap` (ya da `optional`) ekleyin; Google Fonts için stil dosyası URL'sine `&display=swap` ekleyin."
+  }
+ }
+}

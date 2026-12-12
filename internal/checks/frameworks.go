@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -54,11 +55,35 @@ func AddFrameworkFixes(ctx context.Context, t *scanner.Target, rep *scanner.Repo
 		}
 		for _, s := range stacks {
 			if fix, ok := fixes[s]; ok {
-				rep.Findings[i].Remediation = fix + " (fix for " + s + ", detected by vulngo; the rule's general advice covers other setups)"
+				rep.Findings[i].Remediation = fix.text() + i18n.Tf(" (fix for %s, detected by vulngo; the rule's general advice covers other setups)", s)
 				break
 			}
 		}
 	}
+}
+
+// fix is a stack-specific fix: an English text, or a fmt format with its
+// arguments (the security header's name and value). Both are translated
+// when the fix is applied, after --lang is known.
+type fix struct {
+	format string
+	args   []any
+}
+
+func (f fix) text() string {
+	if len(f.args) == 0 {
+		return i18n.T(f.format)
+	}
+	return i18n.Tf(f.format, f.args...)
+}
+
+// plain wraps fixes that are fixed texts.
+func plain(m map[string]string) map[string]fix {
+	out := make(map[string]fix, len(m))
+	for k, v := range m {
+		out[k] = fix{format: v}
+	}
+	return out
 }
 
 var repoStacks = map[string]string{
@@ -159,31 +184,32 @@ func siteStacks(h http.Header, cookies []*http.Cookie, body string) map[string]b
 	return found
 }
 
-// headerFixes builds the per-stack fix for one security header.
-func headerFixes(name, value string, django string) map[string]string {
-	pair := name + ": " + value
-	return map[string]string{
-		stackNext:    "In next.config.js add `async headers() { return [{ source: '/(.*)', headers: [{ key: '" + name + "', value: \"" + value + "\" }] }] }` (or set it in middleware.ts).",
-		stackNuxt:    "In nuxt.config add `routeRules: { '/**': { headers: { '" + name + "': \"" + value + "\" } } }`, or install the nuxt-security module, which sends it by default.",
-		stackExpress: "Add `app.use(require('helmet')())`: helmet sends " + name + " and the other security headers; tune them in its options.",
-		stackLaravel: "Add a middleware that calls `$response->headers->set('" + name + "', \"" + value + "\");` and register it for the web group (`->withMiddleware()` in bootstrap/app.php on Laravel 11+, app/Http/Kernel.php before).",
-		stackDjango:  django,
-		stackFlask:   "Use flask-talisman (`Talisman(app)`), which sends " + name + " and the other security headers, or set it in an `@app.after_request` hook.",
-		stackFastAPI: "Add a middleware: `@app.middleware('http')` that sets `response.headers['" + name + "'] = \"" + value + "\"` before returning the response.",
-		stackRails:   "Set it in `config.action_dispatch.default_headers` (Rails sends several security headers by default; check they weren't removed).",
-		stackSpring:  "Spring Security sends most security headers by default; configure them in `http.headers(...)` of your SecurityFilterChain instead of disabling them.",
-		stackASPNet:  "Add a middleware before the endpoints: `app.Use(async (ctx, next) => { ctx.Response.Headers[\"" + name + "\"] = \"" + value + "\"; await next(); });` or use NetEscapades.AspNetCore.SecurityHeaders.",
-		stackWordPress: "Set it at the web server (below) or with a security-headers plugin; WordPress itself sends almost none. Nginx: `add_header " + name + " \"" + value + "\" always;` Apache: `Header always set " +
-			name + " \"" + value + "\"`.",
-		stackVercel:  "In vercel.json add `\"headers\": [{ \"source\": \"/(.*)\", \"headers\": [{ \"key\": \"" + name + "\", \"value\": \"" + strings.ReplaceAll(value, `"`, `\"`) + "\" }] }]`.",
-		stackNetlify: "In a `_headers` file in the publish folder add `/*` followed by an indented `" + pair + "` line (or `[[headers]]` in netlify.toml).",
-		stackNginx:   "In the server block add `add_header " + name + " \"" + value + "\" always;` (an add_header inside a location drops the server-level ones, so repeat it there).",
-		stackApache:  "With mod_headers, add `Header always set " + name + " \"" + value + "\"` to the virtual host or .htaccess.",
+// headerFixes builds the per-stack fix for one security header: %[1]s is the
+// header name, %[2]s its value, %[3]s the value escaped for JSON.
+func headerFixes(name, value string, django string) map[string]fix {
+	args := []any{name, value, strings.ReplaceAll(value, `"`, `\"`)}
+	f := func(format string) fix { return fix{format: format, args: args} }
+	return map[string]fix{
+		stackNext:      f("In next.config.js add `async headers() { return [{ source: '/(.*)', headers: [{ key: '%[1]s', value: \"%[2]s\" }] }] }` (or set it in middleware.ts)."),
+		stackNuxt:      f("In nuxt.config add `routeRules: { '/**': { headers: { '%[1]s': \"%[2]s\" } } }`, or install the nuxt-security module, which sends it by default."),
+		stackExpress:   f("Add `app.use(require('helmet')())`: helmet sends %[1]s and the other security headers; tune them in its options."),
+		stackLaravel:   f("Add a middleware that calls `$response->headers->set('%[1]s', \"%[2]s\");` and register it for the web group (`->withMiddleware()` in bootstrap/app.php on Laravel 11+, app/Http/Kernel.php before)."),
+		stackDjango:    {format: django},
+		stackFlask:     f("Use flask-talisman (`Talisman(app)`), which sends %[1]s and the other security headers, or set it in an `@app.after_request` hook."),
+		stackFastAPI:   f("Add a middleware: `@app.middleware('http')` that sets `response.headers['%[1]s'] = \"%[2]s\"` before returning the response."),
+		stackRails:     f("Set it in `config.action_dispatch.default_headers` (Rails sends several security headers by default; check they weren't removed)."),
+		stackSpring:    f("Spring Security sends most security headers by default; configure them in `http.headers(...)` of your SecurityFilterChain instead of disabling them."),
+		stackASPNet:    f("Add a middleware before the endpoints: `app.Use(async (ctx, next) => { ctx.Response.Headers[\"%[1]s\"] = \"%[2]s\"; await next(); });` or use NetEscapades.AspNetCore.SecurityHeaders."),
+		stackWordPress: f("Set it at the web server (below) or with a security-headers plugin; WordPress itself sends almost none. Nginx: `add_header %[1]s \"%[2]s\" always;` Apache: `Header always set %[1]s \"%[2]s\"`."),
+		stackVercel:    f("In vercel.json add `\"headers\": [{ \"source\": \"/(.*)\", \"headers\": [{ \"key\": \"%[1]s\", \"value\": \"%[3]s\" }] }]`."),
+		stackNetlify:   f("In a `_headers` file in the publish folder add `/*` followed by an indented `%[1]s: %[2]s` line (or `[[headers]]` in netlify.toml)."),
+		stackNginx:     f("In the server block add `add_header %[1]s \"%[2]s\" always;` (an add_header inside a location drops the server-level ones, so repeat it there)."),
+		stackApache:    f("With mod_headers, add `Header always set %[1]s \"%[2]s\"` to the virtual host or .htaccess."),
 	}
 }
 
 // debugFixes turns off debug mode / detailed errors in production.
-var debugFixes = map[string]string{
+var debugFixes = plain(map[string]string{
 	stackNext:      "Deploy the production build: `next build && next start` (never `next dev`), with NODE_ENV=production.",
 	stackNuxt:      "Deploy the production build (`nuxt build`, then `node .output/server/index.mjs`), never `nuxt dev`.",
 	stackExpress:   "Run with NODE_ENV=production and end the middleware chain with an error handler that returns a generic message: `app.use((err, req, res, next) => res.status(500).json({ error: 'Internal error' }))`.",
@@ -195,10 +221,10 @@ var debugFixes = map[string]string{
 	stackSpring:    "Set `server.error.include-stacktrace=never` and `server.error.include-message=never` in application.properties, and don't expose actuator endpoints publicly.",
 	stackASPNet:    "Run with ASPNETCORE_ENVIRONMENT=Production; call `app.UseDeveloperExceptionPage()` only in Development and use `app.UseExceptionHandler(\"/error\")` otherwise.",
 	stackWordPress: "In wp-config.php set `define('WP_DEBUG', false);` and `define('WP_DEBUG_DISPLAY', false);`.",
-}
+})
 
 // cookieFixes sets Secure, HttpOnly and SameSite on the app's own cookies.
-var cookieFixes = map[string]string{
+var cookieFixes = plain(map[string]string{
 	stackNext:    "Set the flags where the cookie is created: `cookies().set(name, value, { secure: true, httpOnly: true, sameSite: 'lax' })`; with Auth.js/NextAuth keep `useSecureCookies` on (the default over HTTPS).",
 	stackExpress: "express-session: `session({ cookie: { secure: true, httpOnly: true, sameSite: 'lax' } })` plus `app.set('trust proxy', 1)` behind a proxy; `res.cookie(name, value, { secure: true, httpOnly: true, sameSite: 'lax' })` for others.",
 	stackLaravel: "In config/session.php: `'secure' => env('SESSION_SECURE_COOKIE', true)`, `'http_only' => true`, `'same_site' => 'lax'`; set SESSION_SECURE_COOKIE=true in production.",
@@ -207,10 +233,10 @@ var cookieFixes = map[string]string{
 	stackRails:   "`Rails.application.config.session_store :cookie_store, key: '_app_session', secure: Rails.env.production?, httponly: true, same_site: :lax` and `config.force_ssl = true`.",
 	stackSpring:  "In application.properties: `server.servlet.session.cookie.secure=true`, `server.servlet.session.cookie.http-only=true`, `server.servlet.session.cookie.same-site=lax`.",
 	stackASPNet:  "`options.Cookie.SecurePolicy = CookieSecurePolicy.Always; options.Cookie.HttpOnly = true; options.Cookie.SameSite = SameSiteMode.Lax;` in AddSession / ConfigureApplicationCookie.",
-}
+})
 
 // corsFixes allow-lists origins instead of reflecting or allowing any.
-var corsFixes = map[string]string{
+var corsFixes = plain(map[string]string{
 	stackNext:    "In the route handler or middleware.ts, send `Access-Control-Allow-Origin` only for origins in your own allow-list, never the request's Origin as-is.",
 	stackExpress: "`app.use(cors({ origin: ['https://app.example.com'], credentials: true }))`: a fixed list, never `origin: true` or a function that accepts every origin.",
 	stackLaravel: "In config/cors.php set `'allowed_origins' => ['https://app.example.com']` (not `['*']`) and keep `'supports_credentials'` false unless you need cookies cross-origin.",
@@ -220,9 +246,9 @@ var corsFixes = map[string]string{
 	stackRails:   "rack-cors: `allow do origins 'https://app.example.com'; resource '*', headers: :any, methods: [:get, :post] end` instead of `origins '*'`.",
 	stackSpring:  "`@CrossOrigin(origins = \"https://app.example.com\")` or `CorsConfiguration.setAllowedOrigins(List.of(\"https://app.example.com\"))`; avoid `allowedOriginPatterns(\"*\")` with credentials.",
 	stackASPNet:  "`builder.Services.AddCors(o => o.AddPolicy(\"site\", p => p.WithOrigins(\"https://app.example.com\")))`, not `AllowAnyOrigin()` or `SetIsOriginAllowed(_ => true)`.",
-}
+})
 
-var stackFixes = map[string]map[string]string{
+var stackFixes = map[string]map[string]fix{
 	"headers.csp-missing": headerFixes("Content-Security-Policy", "default-src 'self'; frame-ancestors 'self'",
 		"Install django-csp and set its policy (Django 6.0+ has SECURE_CSP built in); start with the report-only variant to see what the site loads."),
 	"headers.clickjacking": headerFixes("X-Frame-Options", "DENY",
@@ -235,18 +261,18 @@ var stackFixes = map[string]map[string]string{
 		"Set `SECURE_HSTS_SECONDS = 31536000` and `SECURE_HSTS_INCLUDE_SUBDOMAINS = True` (SecurityMiddleware sends it)."),
 	"headers.hsts-weak": headerFixes("Strict-Transport-Security", "max-age=31536000; includeSubDomains",
 		"Set `SECURE_HSTS_SECONDS = 31536000` and `SECURE_HSTS_INCLUDE_SUBDOMAINS = True`."),
-	"disclosure.powered-by": {
+	"disclosure.powered-by": plain(map[string]string{
 		stackNext:      "Set `poweredByHeader: false` in next.config.js.",
 		stackExpress:   "Call `app.disable('x-powered-by')` (helmet does it too).",
 		stackLaravel:   "Set `expose_php = Off` in php.ini (PHP adds the header, not Laravel).",
 		stackASPNet:    "Remove it in web.config: `<httpProtocol><customHeaders><remove name=\"X-Powered-By\" /></customHeaders></httpProtocol>` (IIS adds it).",
 		stackWordPress: "Set `expose_php = Off` in php.ini (PHP adds the header).",
-	},
-	"disclosure.server-version": {
+	}),
+	"disclosure.server-version": plain(map[string]string{
 		stackASPNet: "Turn off Kestrel's header: `builder.WebHost.ConfigureKestrel(o => o.AddServerHeader = false);`.",
 		stackNginx:  "Add `server_tokens off;` to the http block.",
 		stackApache: "Set `ServerTokens Prod` and `ServerSignature Off` in the main configuration.",
-	},
+	}),
 	"disclosure.debug-mode":             debugFixes,
 	"disclosure.stack-trace":            debugFixes,
 	"config.debug-enabled":              debugFixes,
@@ -260,15 +286,15 @@ var stackFixes = map[string]map[string]string{
 	"cors.origin-reflected-credentials": corsFixes,
 	"config.cors-any-origin":            corsFixes,
 	"config.cors-credentials":           corsFixes,
-	"sessions.csrf-disabled": {
+	"sessions.csrf-disabled": plain(map[string]string{
 		stackExpress: "Protect cookie-based forms and APIs with a CSRF token (csrf-csrf or a double-submit cookie) and SameSite=Lax session cookies; csurf is deprecated.",
 		stackLaravel: "Keep the routes out of the CSRF exceptions (`validateCsrfTokens(except: [...])` in bootstrap/app.php on Laravel 11+, `$except` in VerifyCsrfToken before); only third-party webhooks belong there.",
 		stackDjango:  "Remove `@csrf_exempt` and keep `django.middleware.csrf.CsrfViewMiddleware`; exempt only webhooks that verify a signature.",
 		stackRails:   "Keep `protect_from_forgery with: :exception` in ApplicationController; skip it only for token-authenticated API controllers.",
 		stackSpring:  "Don't call `csrf(c -> c.disable())` for browser sessions; disable it only on stateless, token-authenticated API chains.",
 		stackASPNet:  "Keep antiforgery validation (`[ValidateAntiForgeryToken]` / `app.UseAntiforgery()`); don't add `[IgnoreAntiforgeryToken]` to cookie-authenticated endpoints.",
-	},
-	"tls.no-https-redirect": {
+	}),
+	"tls.no-https-redirect": plain(map[string]string{
 		stackLaravel: "Redirect at the web server (below), or force it in a middleware: `if (! $request->secure()) return redirect()->secure($request->getRequestUri(), 301);`.",
 		stackDjango:  "Set `SECURE_SSL_REDIRECT = True` (and `SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')` behind a proxy).",
 		stackRails:   "Set `config.force_ssl = true` in config/environments/production.rb.",
@@ -276,31 +302,31 @@ var stackFixes = map[string]map[string]string{
 		stackASPNet:  "Call `app.UseHttpsRedirection();` (and `app.UseHsts();` in production).",
 		stackNginx:   "Add a port-80 server: `server { listen 80; server_name example.com; return 301 https://$host$request_uri; }`.",
 		stackApache:  "In the port-80 virtual host: `Redirect permanent / https://example.com/` (or `RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]`).",
-	},
-	"performance.compression-missing": {
+	}),
+	"performance.compression-missing": plain(map[string]string{
 		stackExpress: "Add `app.use(require('compression')())`, or compress at the proxy in front of Node.",
 		stackSpring:  "Set `server.compression.enabled=true` (and `server.compression.mime-types` for JSON, CSS and JavaScript).",
 		stackASPNet:  "`builder.Services.AddResponseCompression(o => o.EnableForHttps = true);` and `app.UseResponseCompression();`.",
 		stackNginx:   "`gzip on; gzip_types text/css application/javascript application/json image/svg+xml;` (plus the brotli module if available).",
 		stackApache:  "Enable mod_deflate: `AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml`.",
-	},
-	"performance.cache-headers-missing": {
+	}),
+	"performance.cache-headers-missing": plain(map[string]string{
 		stackExpress: "Serve build files with `express.static('dist', { maxAge: '1y', immutable: true })` when their names contain a hash.",
 		stackVercel:  "In vercel.json add a header rule for hashed assets: `{ \"source\": \"/assets/(.*)\", \"headers\": [{ \"key\": \"Cache-Control\", \"value\": \"public, max-age=31536000, immutable\" }] }`.",
 		stackNetlify: "In `_headers`: `/assets/*` followed by `Cache-Control: public, max-age=31536000, immutable`.",
 		stackNginx:   "`location ~* \\.(?:js|css|woff2|png|jpg|jpeg|webp|avif|svg)$ { expires 1y; add_header Cache-Control \"public, immutable\"; }` for hashed files.",
 		stackApache:  "With mod_expires: `ExpiresActive On`, `ExpiresByType text/css \"access plus 1 year\"`, `ExpiresByType application/javascript \"access plus 1 year\"`.",
-	},
-	"exposure.directory-listing": {
+	}),
+	"exposure.directory-listing": plain(map[string]string{
 		stackNginx:  "Turn off `autoindex` (`autoindex off;`, the default) where it is on.",
 		stackApache: "Add `Options -Indexes` to the virtual host or .htaccess.",
-	},
-	"exposure.env-file": {
+	}),
+	"exposure.env-file": plain(map[string]string{
 		stackNginx:  "Block dotfiles: `location ~ /\\.(?!well-known) { deny all; }`, and keep .env outside the web root.",
 		stackApache: "Block dotfiles: `<FilesMatch \"^\\.\">Require all denied</FilesMatch>`, and keep .env outside the web root.",
-	},
-	"exposure.git": {
+	}),
+	"exposure.git": plain(map[string]string{
 		stackNginx:  "Block dotfiles: `location ~ /\\.(?!well-known) { deny all; }`, and deploy without the .git folder.",
 		stackApache: "Add `RedirectMatch 404 /\\.git` (or a FilesMatch rule for dotfiles), and deploy without the .git folder.",
-	},
+	}),
 }

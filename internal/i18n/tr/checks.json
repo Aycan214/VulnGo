@@ -1,0 +1,208 @@
+{
+ "checks": {
+  "tls": {
+   "name": "TLS ve HTTPS",
+   "description": "HTTPS kullanımı, HTTP'den HTTPS'e yönlendirme, sertifika güveni ve süresi, eski TLS sürümleri"
+  },
+  "headers": {
+   "name": "Güvenlik başlıkları",
+   "description": "HSTS, Content-Security-Policy, clickjacking koruması, nosniff, Referrer-Policy"
+  },
+  "cookies": {
+   "name": "Çerez bayrakları",
+   "description": "Çerezlerdeki Secure, HttpOnly ve SameSite nitelikleri"
+  },
+  "cors": {
+   "name": "CORS politikası",
+   "description": "Access-Control-Allow-Origin'de origin yansıtma, null origin ve sonek eşleşmesi atlatmaları"
+  },
+  "disclosure": {
+   "name": "Bilgi sızdırma",
+   "description": "Sürüm başlıkları, stack trace'ler, veritabanı hataları, framework debug sayfaları ve araç çubukları, security.txt"
+  },
+  "exposure": {
+   "name": "Açıkta kalan dosyalar ve uç noktalar",
+   "description": ".env, .git, kimlik bilgileri, veritabanı dökümleri, yedekler, loglar, debug uç noktaları, yönetim panelleri, Laravel/WordPress kalıntıları, klasör listeleme"
+  },
+  "frontend": {
+   "name": "Ön yüzde sırlar ve source map'ler",
+   "description": "HTML/JS paketlerindeki API anahtarları ve özel anahtarlar, herkesin indirebildiği source map'ler"
+  },
+  "methods": {
+   "name": "HTTP metotları",
+   "description": "TRACE metodu (cross-site tracing)"
+  },
+  "leaks": {
+   "name": "Veri sızıntıları (URL, önbellek, depolama, GraphQL)",
+   "description": "GET ile gönderilen şifre formları, URL'lerde token ve oturum kimlikleri, Cache-Control: private olmayan oturum sayfaları, herkesin listeleyebildiği S3/GCS/Azure/Spaces bucket'ları, GraphQL introspection"
+  },
+  "wordpress": {
+   "name": "WordPress",
+   "description": "wordpress.org ile karşılaştırılan WordPress çekirdek ve eklenti sürümleri, XML-RPC, sürüm sızıntısı, eklenti ve tema envanteri (yalnızca WordPress siteleri için)"
+  },
+  "subdomains": {
+   "name": "Alt alan adları",
+   "description": "Certificate Transparency loglarından (crt.sh) ve DNS'ten alt alan adları: sahipsiz kayıtların ele geçirilmesi, herkese açık staging/geliştirme siteleri, envanter"
+  },
+  "libraries": {
+   "name": "Eski JS kütüphaneleri",
+   "description": "Bilinen CVE'li veya desteği bitmiş jQuery, jQuery UI, Bootstrap, AngularJS, Lodash ve Moment.js sürümleri, ele geçirilmiş CDN'lerden betikler (polyfill.io), Subresource Integrity'siz CDN dosyaları"
+  },
+  "privacy": {
+   "name": "Gizlilik ve onay",
+   "description": "GDPR / KVKK: onay banner'ı olmadan izleyiciler, izleyici envanteri, gizlilik politikası linki, onaydan önce izleme çerezleri, HTTP üzerinden kişisel veri formları, Google Fonts"
+  },
+  "legal": {
+   "name": "Hukuki uyum (KVKK, GDPR, e-ticaret)",
+   "description": "Aydınlatma metni içeriği (KVKK md. 10 / GDPR md. 13), aydınlatma ile açık rızanın birleştirilmesi (KVKK 2026/347), formlarda aydınlatma, çerez politikası ile ayarlanan çerezler, koşullar, Türk e-ticaret yükümlülükleri (satıcı bilgisi, mesafeli satış, iade), bülten onayı (İYS), yurt dışına aktarım, Impressum, AB erişilebilirlik beyanı, sunucu ülkesi"
+  },
+  "seo": {
+   "name": "SEO ve paylaşım",
+   "description": "Unutulmuş noindex / robots.txt engelleri, taranan her sayfada başlık ve açıklamalar (eksik, yinelenen), canonical URL'ler, sitemap, mobil viewport, dil, link önizlemeleri"
+  },
+  "migration": {
+   "name": "Site taşıma",
+   "description": "--old-urls ile: artık hata veren, geçici yönlenen, zincirden geçen veya ana sayfaya giden eski URL'ler; sunucu değişiminden önce (--resolve): DNS TTL"
+  },
+  "indexing": {
+   "name": "İndeksleme ve site yapısı",
+   "description": "Canonical hedefleri, yetim sitemap sayfaları, CSS/JS'i engelleyen robots.txt, yönlendirmeye giden iç linkler, yinelenen URL varyantları, URL yapısı, içeriği zayıf sayfalar, llms.txt, Search Console ve analiz"
+  },
+  "markup": {
+   "name": "Yapılandırılmış veri, diller ve önizlemeler",
+   "description": "JSON-LD geçerliliği ve zorunlu özellikler, mağaza sayfalarında Product verisi, hreflang kodları ve karşılıklılık, birden fazla h1, başlık/açıklama uzunluğu, twitter:card, og:image, simgeler ve manifest"
+  },
+  "performance": {
+   "name": "Performans",
+   "description": "Sıkıştırma, HTTP/2, yanıt süresi, yönlendirme zincirleri, önbellek başlıkları, sayfa ağırlığı, çizimi engelleyen betikler, büyük görseller, boyutsuz görseller"
+  },
+  "mobile": {
+   "name": "Mobil düzen",
+   "description": "Oluşturulan her sayfanın telefon düzeni: yana kaydırma, 24 px'ten küçük dokunma hedefleri, 12 px'ten küçük metin, ekranı kaplayan açılır pencereler"
+  },
+  "accessibility": {
+   "name": "Erişilebilirlik",
+   "description": "Taranan her sayfada WCAG 2.2 temelleri: görsel alt metni, form etiketleri, düğme ve link adları, yakınlaştırma, çerçeve başlıkları, klavye sırası (Avrupa Erişilebilirlik Yasası)"
+  },
+  "contrast": {
+   "name": "Renk kontrastı",
+   "description": "Oluşturulan sayfalarda ölçülen WCAG AA metin kontrastı (gerçek bir tarayıcıda hesaplanan renkler)"
+  },
+  "wcag": {
+   "name": "WCAG denetimi (axe-core)",
+   "description": "Oluşturulan her sayfada axe-core'un otomatik WCAG 2.2 A/AA ve iyi uygulama kuralları (ARIA, bölge işaretleri, başlıklar, listeler, tablolar, formlar, medya…)"
+  },
+  "keyboard": {
+   "name": "Klavye erişimi",
+   "description": "Tarayıcıda sayfalarda Tab ile gezinir: görünür odak göstergesi olmayan linkler, düğmeler ve alanlar, sıkışan odak (klavye tuzağı), içeriğe geç linki olmayan uzun menüler (WCAG 2.4.7, 2.1.2, 2.4.1)"
+  },
+  "vitals": {
+   "name": "Core Web Vitals",
+   "description": "Gerçek bir tarayıcıda LCP, CLS, Total Blocking Time ve aktarım boyutu: telefonda (yavaş 4G) başlangıç sayfası ve iki sayfa şablonu daha, masaüstünde başlangıç sayfası"
+  },
+  "assets": {
+   "name": "Görseller, fontlar ve üçüncü taraflar",
+   "description": "Oluşturulan sayfalar: büyük boyutlu görseller, WebP/AVIF yerine JPEG/PNG, tembel yüklenmeyen ilk ekran altı görseller, kullanılmayan JavaScript/CSS, font-display'siz fontlar, üçüncü taraf indirme envanteri"
+  },
+  "quality": {
+   "name": "İçerik ve linkler",
+   "description": "Kırık linkler ve dosyalar, karışık içerik, canlı kodda localhost/staging URL'leri, yer tutucu metin"
+  },
+  "content": {
+   "name": "Bitmemiş içerik",
+   "description": "Başlangıç şablonu başlıkları ve simgeleri, test veya sahte içerik, eski telif hakkı yılı, eksik iletişim bilgileri, başka sitelere kırık linkler"
+  },
+  "endpoints": {
+   "name": "API uç noktaları ve hata yönetimi",
+   "description": "Sayfa isteklerinden, JS paketlerinden, formlardan ve OpenAPI'den API uç noktaları; zararsız hatalı girdide 500'ler (yalnızca GET), JSON API'lerden HTML hata sayfaları, 200 dönen bilinmeyen API rotaları, olmayan betiklere gönderen formlar, varsayılan 404 sayfası, hata izleme"
+  },
+  "runtime": {
+   "name": "JavaScript hataları ve başarısız istekler",
+   "description": "Sayfalar gerçek bir tarayıcıda çalışırken yakalanmayan JavaScript hataları, konsol hataları ve başarısız API/betik/font istekleri"
+  },
+  "domain": {
+   "name": "E-posta ve alan adı",
+   "description": "SPF, DMARC ve DKIM (e-posta sahteciliği / spam klasörü), MX, alan adı kayıt süresi, CAA ve DNSSEC"
+  },
+  "secrets": {
+   "name": "Koddaki sırlar",
+   "description": "Koddaki sağlayıcı anahtarları (Stripe, AWS, GitHub, OpenAI, iyzico, veritabanı URL'leri, özel anahtarlar, ...) ve sabit şifreler, sır içeren commit edilmiş .env dosyaları, git'in yok saymadığı .env dosyaları, commit edilmiş anahtar depoları"
+  },
+  "history": {
+   "name": "Git geçmişi",
+   "description": "Geçmişte commit edilip hâlâ git geçmişinde duran sırlar ve .env dosyaları (en fazla 5000 commit, tüm dallar)"
+  },
+  "deps": {
+   "name": "Açıklı bağımlılıklar",
+   "description": "npm, yarn, pnpm, pip/poetry/uv/Pipfile, Composer, Go, Ruby, Cargo, Maven/Gradle ve NuGet lockfile'larında bilinen CVE'li paketler (OSV veritabanı: --offline yoksa paket adları ve sürümleri api.osv.dev'e gönderilir), lockfile'ı olmayan manifest'ler"
+  },
+  "licenses": {
+   "name": "Bağımlılık lisansları",
+   "description": "AGPL, SSPL, BUSL veya ticari olmayan lisanslı çalışma zamanı bağımlılıkları, GPL bağımlılıkları, lisanssız paketler (lockfile'lardan; yoksa --offline değilse deps.dev'den)"
+  },
+  "passwords": {
+   "name": "Şifre saklama",
+   "description": "bcrypt/Argon2/scrypt yerine MD5/SHA ile hash'lenen şifreler, düz metin olarak kaydedilen veya karşılaştırılan şifreler (Django objects.create(password=...) dahil), 10'un altında bcrypt cost"
+  },
+  "sql": {
+   "name": "SQL injection riski",
+   "description": "Dize birleştirme, template literal, f-string, sprintf veya yerleştirmeyle oluşturulup ham sorgu fonksiyonlarına verilen SQL (Node, Python, PHP, Go, Java, C#, Ruby)"
+  },
+  "injection": {
+   "name": "Injection ve güvensiz girdi",
+   "description": "Kabuk komutlarına, dosya yollarına, giden isteklere (SSRF), yönlendirmelere, eval'e ve çalışma zamanı şablonlarına ulaşan istek verisi, yerel değişkenler üzerinden takip edilerek; güvensiz deserialization (pickle, unserialize, ObjectInputStream, BinaryFormatter, YAML)"
+  },
+  "xss": {
+   "name": "Siteler arası betik çalıştırma (XSS)",
+   "description": "Kapatılmış kaçış (dangerouslySetInnerHTML, v-html, {@html}, Blade {!! !!}, |safe, |raw, html_safe, template.HTML, bypassSecurityTrust) ve sayfaya yazılan istek veya URL verisi (innerHTML, document.write, jQuery .html(), echo, res.send)"
+  },
+  "logging": {
+   "name": "Loglarda hassas veri",
+   "description": "Kimlik doğrulama ve ödeme kodunda şifreleri, token'ları, sırları, kart numaralarını veya bütün istek gövdelerini yazdıran log ifadeleri"
+  },
+  "pii": {
+   "name": "Kişisel veri ve kart verisi saklama",
+   "description": "Prisma, Mongoose, Sequelize, TypeORM, Django, SQLAlchemy, Laravel, Rails, GORM, JPA ve SQL şemalarında şifrelemesiz CVV, kart numarası ve TCKN / kimlik numarası alanları ve KVKK özel nitelikli veriler (sağlık, biyometri, din, ...)"
+  },
+  "dbrules": {
+   "name": "Firebase ve Supabase kuralları",
+   "description": "Herkese açık, hâlâ test modunda veya oturum açan her kullanıcıya açık Firestore, Realtime Database ve Storage kuralları; row level security olmayan Supabase tabloları ve koşulu true olan politikalar"
+  },
+  "input": {
+   "name": "Girdi ve dosya yükleme",
+   "description": "Hiçbir doğrulama kütüphanesi olmadan okunan istek gövdeleri, boyut sınırı veya tür kontrolü olmayan dosya yüklemeleri (multer, express-fileupload, formidable, Flask, FastAPI, PHP, Laravel kuralları, Go)"
+  },
+  "errors": {
+   "name": "Hata yönetimi",
+   "description": "Eksik global hata yakalayıcılar (Express, Next.js, Flask, Django 500 sayfası, Gin/Echo/Fiber recover), istemcilere döndürülen stack trace'ler ve iç hata mesajları"
+  },
+  "routes": {
+   "name": "Rota koruması",
+   "description": "Kimlik doğrulama middleware'i olmayan yönetim, panel, iç ve dışa aktarma rotaları (Express/Koa/Fastify/Hono, Next.js route handler'ları ve sayfaları, Laravel, Django view'ları, FastAPI, Flask, Gin/Echo/Chi, Spring, Rails), varsayılan izni olmayan Django REST Framework"
+  },
+  "apispec": {
+   "name": "API spec'i ve kod",
+   "description": "OpenAPI / Swagger dosyasını koddaki rotalarla karşılaştırır: belgelenmemiş rotalar, eskimiş spec yolları ve spec'in kimlik doğrulamasız bıraktığı veri değiştiren işlemler"
+  },
+  "sessions": {
+   "name": "Giriş ve oturumlar",
+   "description": "Hız sınırı olmayan giriş, kayıt ve şifre sıfırlama, kapatılmış CSRF koruması, süresiz veya imzası doğrulanmayan JWT'ler, çok uzun oturum süreleri, kapatılmış oturum çerezi bayrakları"
+  },
+  "config": {
+   "name": "Uygulama yapılandırması",
+   "description": "Yayına giden yapılandırmada debug modu (Django, Laravel, Flask, FastAPI, Rails, ASP.NET, Spring), container'larda NODE_ENV ve geliştirme sunucuları, TLS'siz veritabanı bağlantıları, kapatılmış sertifika doğrulaması, her origin için kimlik bilgili CORS, eksik güvenlik başlıkları (birlikte tarandığında canlı siteyle karşılaştırılır)"
+  },
+  "docker": {
+   "name": "Docker",
+   "description": "Root olarak çalışan Dockerfile'lar, sabitlenmemiş temel imajlar, imaja kopyalanan veya ayarlanan sırlar, .dockerignore olmadan COPY . .; veritabanı portlarını tüm arayüzlerde yayınlayan compose dosyaları, varsayılan veritabanı şifreleri, privileged container'lar ve Docker soketi bağlama"
+  },
+  "infra": {
+   "name": "CI/CD ve altyapı",
+   "description": "GitHub Actions: pull request kodu çalıştıran pull_request_target, başlık ve yorumlardan betik enjeksiyonu, sabitlenmemiş üçüncü taraf action'lar, yazdırılan sırlar, kısıtlanmamış token; Kubernetes: privileged ve root iş yükleri, eksik sınırlar, commit edilmiş Secret'lar; Terraform: herkese açık bucket'lar, internete açık yönetim ve veritabanı portları, herkese açık ve şifresiz veritabanları"
+  },
+  "project": {
+   "name": "Testler ve CI",
+   "description": "Depo özeti (dosyalar, diller, framework'ler), eksik otomatik testler, eksik CI hattı"
+  }
+ }
+}

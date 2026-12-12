@@ -1,0 +1,169 @@
+{
+ "rules": {
+  "secrets.hardcoded": {
+   "title": "Kaynak kodda gizli anahtar",
+   "description": "Gerçek bir sağlayıcı anahtarı biçiminde bir kimlik bilgisi (Stripe, AWS, GitHub, OpenAI, şifreli bir veritabanı URL'si, özel anahtar, ...) depoda yazılı duruyor. Koda erişimi olan herkes (iş arkadaşları, dış ekipler, kaybolan bir dizüstü, herkese açık bir fork, CI sağlayıcısı) onu kullanabilir ve silindikten sonra bile git geçmişinde kalır.",
+   "remediation": "Anahtarı sağlayıcıda iptal edip yenisini oluşturun, sonra onu bir ortam değişkeninden veya sır yöneticisinden okuyun (asla commit etmeyin). Satırı silmek yetmez: eski commit hâlâ anahtarı içerir."
+  },
+  "secrets.generic-credential": {
+   "title": "Koda gömülü şifre veya token",
+   "description": "Şifre, sır, API anahtarı veya token gibi adlandırılmış bir değişkene, değer ortamdan okunacağına kodda sabit bir değer verilmiş.",
+   "remediation": "Değeri bir ortam değişkenine veya sır yöneticisine taşıyın, gerçekse değiştirin ve commit edilen dosyalarda yalnızca yer tutucular bırakın."
+  },
+  "secrets.env-committed": {
+   "title": "Sır içeren .env dosyası commit edilmiş",
+   "description": "Şifreler, anahtarlar veya bağlantı dizeleri içeren bir .env dosyası git'e commit edilmiş; her klon ve fork canlı ortam sırlarına sahip.",
+   "remediation": "Dosyayı git'ten kaldırın (git rm --cached), .gitignore'a ekleyin, içindeki her sırrı değiştirin ve onun yerine boş değerli bir .env.example commit edin."
+  },
+  "secrets.env-not-ignored": {
+   "title": ".env dosyası git tarafından yok sayılmıyor",
+   "description": "Sır içeren bir .env dosyası .gitignore kapsamında değil. Bir sonraki `git add .` onu commit eder.",
+   "remediation": ".gitignore'a `.env` ve `.env*.local` ekleyin."
+  },
+  "secrets.key-file": {
+   "title": "Özel anahtar deposu commit edilmiş",
+   "description": "Bir özel anahtar kapsayıcısı (.p12, .pfx, .jks, .keystore) depoya commit edilmiş. Şifresi çoğu zaman zayıftır ya da yakınında saklanır.",
+   "remediation": "Dosyayı git'ten kaldırın, sertifikayı veya imzalama anahtarını değiştirin ve onu bir sır yöneticisinden ya da CI'ın şifreli sırlarından yükleyin."
+  },
+  "history.secret": {
+   "title": "Git geçmişinde sır",
+   "description": "Geçmişte bir kimlik bilgisi commit edilmiş. Artık kodda değil, ama her klon eski commit'i hâlâ içeriyor; anahtar iptal edilene kadar geçmişi okuyan herkes için çalışır.",
+   "remediation": "Anahtarı sağlayıcıda iptal edip yenisini oluşturun: koddan kaldırmak işe yaramaz. Geçmişi de temizlemek için git filter-repo veya BFG ile yeniden yazın, force-push yapın ve herkesin yeniden klonlamasını sağlayın."
+  },
+  "history.env-file": {
+   "title": "Git geçmişinde .env dosyası",
+   "description": "Geçmişte bir .env dosyası commit edilip sonra kaldırılmış. Değerleri (genellikle tüm canlı ortam sırları) hâlâ geçmişte duruyor.",
+   "remediation": "O dosyanın içerdiği her sırrı değiştirin; isterseniz geçmişi git filter-repo veya BFG ile yeniden yazın."
+  },
+  "history.summary": {
+   "title": "Git geçmişi tarandı",
+   "description": "Git geçmişinin ne kadarında sır arandığı.",
+   "remediation": "Yapılacak bir şey yok."
+  },
+  "deps.malicious": {
+   "title": "Bilinen kötü amaçlı paket",
+   "description": "Lockfile'daki bir paket OSV veritabanında (OpenSSF Malicious Packages) kötü amaçlı olarak listeleniyor: ortam değişkenlerini, anahtarları ve kripto cüzdanları çalan, çoğu zaman kurulurken çalışan typosquat'lar ve ele geçirilmiş paketler. Geliştirme bağımlılığı olsa bile tehlikelidir, çünkü geliştirici makinelerinde ve CI'da çalışır.",
+   "remediation": "Paketi kaldırıp temiz bir lockfile'dan yeniden kurun; onu kurmuş her makineyi ve CI runner'ını ele geçirilmiş sayın: erişebildikleri sırları değiştirin (npm, GitHub, bulut ve API token'ları, .env değerleri)."
+  },
+  "deps.vulnerable": {
+   "title": "Bilinen açıkları olan bağımlılık",
+   "description": "Bir lockfile'da sabitlenmiş bir paketin yayınlanmış açıkları var (CVE / GitHub advisory'leri, OSV veritabanından). İstismar herkese açık olduğu için saldırganlar tam olarak bu sürümleri arar.",
+   "remediation": "Gösterilen düzeltilmiş sürüme yükseltin (npm update / npm audit fix, composer update, pip install -U, go get, bundle update), testleri çalıştırın ve yeni lockfile'ı commit edin."
+  },
+  "deps.no-lockfile": {
+   "title": "Bağımlılıklar sabitlenmemiş",
+   "description": "Bir manifest'in lockfile'ı yok (ya da kesin sürümsüz requirements); her kurulum farklı, belki ele geçirilmiş veya açıklı sürümler çekebilir ve açıklar kesin olarak kontrol edilemez.",
+   "remediation": "Paket yöneticinizin oluşturduğu lockfile'ı commit edin (package-lock.json, yarn.lock, pnpm-lock.yaml, composer.lock, poetry.lock, Gemfile.lock) ya da kesin sürümleri sabitleyin."
+  },
+  "deps.summary": {
+   "title": "Bağımlılıklar kontrol edildi",
+   "description": "Hangi lockfile'ların okunduğu ve kaç paketin OSV açık veritabanında kontrol edildiği.",
+   "remediation": "Yapılacak bir şey yok."
+  },
+  "licenses.restrictive": {
+   "title": "Kısıtlayıcı lisanslı bağımlılık",
+   "description": "Bir çalışma zamanı bağımlılığı AGPL, SSPL, BUSL, Elastic veya ticari olmayan kullanım lisansıyla lisanslı. Bunlar, yazılımı ağ üzerinden sunduğunuzda kendi kaynak kodunuzu yayınlamanızı gerektirebilir ya da ticari kullanımı yasaklayabilir.",
+   "remediation": "Lisansı avukatınızla kontrol edin; paketi izin verici lisanslı bir alternatifle değiştirin ya da yazarlarından ticari lisans satın alın."
+  },
+  "licenses.copyleft": {
+   "title": "Copyleft (GPL) lisanslı bağımlılık",
+   "description": "Bir çalışma zamanı bağımlılığı GPL veya benzeri bir copyleft lisansla lisanslı. Yazılımı dağıtıyorsanız (tarayıcı paketindeki JavaScript, mobil veya masaüstü uygulama, kurulumlu bir yazılım) kodunuzun aynı lisansla yayınlanması gerekebilir.",
+   "remediation": "Paketin nasıl kullanıldığını doğrulayın; dağıtılan kod için onu değiştirin ya da ticari lisans edinin."
+  },
+  "licenses.unknown": {
+   "title": "Lisans bilgisi olmayan bağımlılıklar",
+   "description": "Bazı çalışma zamanı bağımlılıkları için lisans bulunamadı. Lisans yoksa kodu kullanma hakkınız da yoktur.",
+   "remediation": "Paketlere bakın ve lisansı olmayanları değiştirin."
+  },
+  "licenses.summary": {
+   "title": "Bağımlılık lisansları kontrol edildi",
+   "description": "Projenin kendi lisansı ve kaç çalışma zamanı bağımlılığının kontrol edildiği.",
+   "remediation": "Yapılacak bir şey yok."
+  },
+  "passwords.weak-hash": {
+   "title": "Şifreler hızlı bir hash ile (MD5/SHA) saklanıyor",
+   "description": "Şifreler MD5, SHA-1 veya SHA-256/512 ile hash'leniyor. Bunlar hızlı olacak şekilde tasarlanmıştır: bir veritabanı sızıntısından sonra tek bir GPU saniyede milyarlarca tahmin dener; şifrelerin çoğu saatler içinde çözülür.",
+   "remediation": "Bir şifre hash'leme fonksiyonu kullanın: Argon2id, bcrypt (cost 10 veya üstü) ya da scrypt (PHP'de password_hash(), Laravel'de Hash::make, Django'nun varsayılan hasher'ı, Node'da bcrypt/argon2 paketleri, Go'da golang.org/x/crypto/bcrypt). Mevcut şifreleri bir sonraki girişte yeniden hash'leyin."
+  },
+  "passwords.plaintext": {
+   "title": "Şifre düz metin olarak saklanıyor veya karşılaştırılıyor",
+   "description": "İstekten gelen bir şifre hash'lenmeden veritabanına yazılıyor veya karşılaştırılıyor. Veritabanını gören herkes (bir yedek, bir sızıntı, bir çalışan) her kullanıcının şifresini okur ve kullanıcılar şifrelerini başka yerlerde de kullanır.",
+   "remediation": "Kaydetmeden önce şifreyi hash'leyin (Django'da create_user / set_password, Laravel'de Hash::make veya 'hashed' cast, Node'da bcrypt.hash) ve kütüphanenin doğrulama fonksiyonuyla karşılaştırın, asla == ile değil."
+  },
+  "passwords.low-cost": {
+   "title": "bcrypt cost değeri 10'un altında",
+   "description": "Şifreler 10'un altında bir cost ile bcrypt'lenmiş; bu, sızan hash'leri tahmin etmeyi amaçlanandan kat kat ucuzlatır.",
+   "remediation": "10 ile 12 arasında bir cost kullanın (kütüphanenin varsayılanı genellikle yeterlidir)."
+  },
+  "sql.string-built": {
+   "title": "Dizelerden oluşturulmuş SQL sorgusu",
+   "description": "Bir SQL sorgusu, değerler sorgu metnine eklenerek veya yerleştirilerek oluşturuluyor ve ham sorgu fonksiyonuna veriliyor. Bu değerlerden herhangi biri kullanıcıdan geliyorsa saldırgan tüm veritabanını okuyabilir veya değiştirebilir (SQL injection).",
+   "remediation": "Değerleri parametre olarak verin (? veya $1 gibi yer tutucular, isimli bağlamalar, ORM'nin sorgu oluşturucusu, Prisma'nın etiketli $queryRaw'ı, bağlama parametreli SQLAlchemy text()); asla sorgu dizesine koymayın. Kolon adları bir izin listesinden gelmelidir."
+  },
+  "injection.command": {
+   "title": "İstek verisi bir kabuk komutuna ulaşıyor",
+   "description": "İstekten gelen veri bir kabukta çalışan bir komuta konuyor. Saldırgan ; veya && ekleyip sunucuda onun yetkileriyle istediği programı çalıştırır: sırları okumak, zararlı yazılım kurmak, veri silmek.",
+   "remediation": "Girdiden kabuk komutu oluşturmayın: programı argüman listesiyle doğrudan çağırın (shell olmadan execFile/spawn, subprocess.run([...]), ayrı argümanlarla exec.Command), kabul edilen değerleri bir izin listesiyle sınırlayın ve kalanı tırnaklayın (shlex.quote, escapeshellarg)."
+  },
+  "injection.path-traversal": {
+   "title": "İstek verisi bir dosya yolunu seçiyor",
+   "description": "Bir dosya, istekten gelen bir adla okunuyor, gönderiliyor, yazılıyor veya siliniyor. ../ ile saldırgan sunucunun okuyabildiği herhangi bir dosyaya (.env, anahtarlar, kaynak kod) ulaşır ya da birinin üzerine yazar; böyle bir yolun PHP include'u saldırganın kodunu çalıştırır.",
+   "remediation": "Girdiyi dosyalara bir izin listesi veya ID eşlemesiyle bağlayın; aksi halde yalnızca temel adı tutun (path.basename, secure_filename, filepath.Base), tam yolu çözün ve amaçlanan klasörün içinde kaldığını kontrol edin."
+  },
+  "injection.ssrf": {
+   "title": "Sunucu istekten gelen bir URL'yi çekiyor",
+   "description": "Sunucu istekten gelen bir URL'ye istek atıyor (server-side request forgery). Saldırgan onu iç servislere ve bulut meta verisine (169.254.169.254) yönlendirip kimlik bilgilerini okur ya da herkese açık olmayan sistemlere ulaşır.",
+   "remediation": "Yalnızca izin listesindeki sunuculardan çekin; sunucu adını çözün ve özel, loopback ve link-local adresleri reddedin; yönlendirmeleri kapatın ya da yeniden kontrol edin; ham yanıtı asla kullanıcıya döndürmeyin."
+  },
+  "injection.open-redirect": {
+   "title": "Yönlendirme hedefi istekten geliyor",
+   "description": "Site istekten alınan bir adrese yönlendiriyor (?next=, ?returnUrl=). Oltalama linkleri güvenilir alan adınızda başlayıp saldırganın benzer giriş sayfasında bitiyor; OAuth akışlarında token sızdırabilir.",
+   "remediation": "Yalnızca tek bir / ile başlayan (// değil) göreli yollara ya da bir sunucu izin listesine yönlendirin; Django'nun url_has_allowed_host_and_scheme'i ve benzeri yardımcılar bunu yapar."
+  },
+  "injection.unsafe-deserialization": {
+   "title": "Güvensiz deserialization",
+   "description": "Veri, yüklenirken kod çalıştırabilen bir formatla nesnelere çevriliyor (pickle, PHP unserialize, Java ObjectInputStream, .NET BinaryFormatter, güvenli yükleyicisiz YAML, Ruby Marshal). Veriyi saldırgan sağlayabiliyorsa sunucuda kod çalıştırır.",
+   "remediation": "Güven sınırını geçen her şey için yalnızca veri taşıyan bir format (JSON) kullanın; aksi halde güvenli yükleyiciyi kullanın (yaml.safe_load, allowed_classes => false ile unserialize) ve veriyi imzalayın."
+  },
+  "injection.code-eval": {
+   "title": "İstek verisi kod olarak çalıştırılıyor",
+   "description": "İstekten gelen veri eval, new Function, exec, çalışma zamanında derlenen bir şablona (render_template_string) veya dinamik bir metot çağrısına ulaşıyor. Girdiyi kontrol eden, sunucuda kod çalıştırır.",
+   "remediation": "Girdiyi asla değerlendirmeyin. Ayrıştırın (JSON.parse, ast.literal_eval), sabit bir işlem kümesine eşleyin ve şablonları girdi veri olarak verilerek dosyalardan oluşturun."
+  },
+  "xss.raw-html": {
+   "title": "HTML kaçışsız olarak ekleniyor",
+   "description": "Framework'ün otomatik kaçışı bir değer için kapatılmış (dangerouslySetInnerHTML, v-html, {@html}, {!! !!}, |safe, |raw, html_safe, template.HTML, bypassSecurityTrust...). Değer bir gün kullanıcının yazdığı metni içerirse, içindeki betik her ziyaretçinin tarayıcısında çalışır ve oturumunu ele geçirebilir.",
+   "remediation": "Değeri metin olarak gösterin; HTML gerçekten gerekiyorsa önce izin listeli bir temizleyiciyle temizleyin (DOMPurify, sanitize-html, bleach, HTMLPurifier)."
+  },
+  "xss.dom": {
+   "title": "İstek veya URL verisi sayfaya yazılıyor",
+   "description": "URL'den, bir mesajdan veya istekten gelen veri sayfaya HTML olarak yazılıyor (innerHTML, document.write, insertAdjacentHTML, jQuery .html(), echo, res.send). Hazırlanmış bir link saldırganın betiğini kurbanın tarayıcısında çalıştırır (yansıyan veya DOM tabanlı XSS).",
+   "remediation": "Metni textContent / innerText ile ya da şablon motorunun kaçışıyla (htmlspecialchars, escape) ekleyin veya HTML'i eklemeden önce DOMPurify ile temizleyin."
+  },
+  "logging.sensitive": {
+   "title": "Şifreler veya token'lar loglara yazılıyor",
+   "description": "Bir log ifadesi bir şifreyi, token'ı, sırrı veya bunları içeren bütün bir istek gövdesini yazdırıyor. Loglar aylarca saklanır, izleme servislerine kopyalanır ve birçok kişi tarafından okunur.",
+   "remediation": "Yalnızca gerekeni loglayın (kullanıcı ID'si, sonuç), asla kimlik bilgilerini veya tam istek gövdelerini değil; logger'a password, token ve authorization gibi alanlar için maskeleme ekleyin."
+  },
+  "pii.cvv-stored": {
+   "title": "Kart güvenlik kodu (CVV) saklanıyor",
+   "description": "Bir veritabanı alanı kart güvenlik kodunu (CVV/CVC) tutuyor. PCI DSS, yetkilendirmeden sonra şifreli olsa bile saklanmasını yasaklar; bunu yapmak kart kabulünün sona ermesine ve cezalara yol açar.",
+   "remediation": "Alanı kaldırın ve kart verisini ödeme sağlayıcısının (iyzico, PayTR, Stripe, ...) barındırılan formu veya token'larıyla işletin."
+  },
+  "pii.card-unencrypted": {
+   "title": "Kart numarası şifrelenmeden saklanıyor",
+   "description": "Bir veritabanı alanı tam kart numaralarını şifreleme izi olmadan tutuyor. PCI DSS, kart numaralarının saklandıkları her yerde okunamaz olmasını ister; bir veritabanı sızıntısı her müşterinin kartını açığa çıkarır.",
+   "remediation": "Kart numarası saklamayın: ödeme sağlayıcısının token'larını kullanın (card_token, müşteri ID'leri). Mecbursanız alanı şifreleyin ve yalnızca son dört haneyi okunur bırakın."
+  },
+  "pii.id-unencrypted": {
+   "title": "Kimlik numaraları şifrelenmeden saklanıyor",
+   "description": "Bir veritabanı alanı T.C. kimlik numaralarını (TCKN) veya diğer ulusal kimlik numaralarını düz metin olarak tutuyor. KVKK madde 12 uygun teknik tedbirleri ister; kimlik numaraları yaygın bir hedeftir ve dolandırıcılığa imkân verir.",
+   "remediation": "Kimlik numaralarını yalnızca kanun gerektiriyorsa saklayın, kolonu şifreleyin (uygulama düzeyinde veya veritabanı şifrelemesi) ve maskeli gösterin."
+  },
+  "pii.special-category": {
+   "title": "Özel nitelikli kişisel veri saklanıyor",
+   "description": "Veri modeli sağlık, biyometrik, dinî veya benzeri özel nitelikli veriler saklıyor (KVKK madde 6, GDPR madde 9). Bunların işlenmesi açık rıza veya bir hukuki sebep ve KVK Kurulu'nun belirlediği ek güvenlik önlemleri gerektirir.",
+   "remediation": "Hukuki sebebi doğrulayın, gereken yerde açık rıza alın, bu alanları şifreleyip erişimi kısıtlayın ve onları kimin okuduğunu loglayın."
+  }
+ }
+}

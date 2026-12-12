@@ -245,6 +245,9 @@ vulngo repo ./demo-repo
   e.g. `poweredByHeader: false` in next.config.js instead of a list for every
   framework. The detected stack is printed under the header and saved as
   `stack` in the JSON report.
+- **Türkçe rapor:** `--lang tr` (or `VULNGO_LANG=tr`) writes every rule, fix,
+  check name and report label in Turkish. Evidence stays as it was found, and
+  JSON field names and rule IDs don't change, so CI tooling keeps working.
 - **Checks** lists every check: `✓` ran; `✓ (not applicable)` ran and found
   nothing to check on this target (WordPress checks on a site that isn't
   WordPress); `– (could not run)` needs something this machine lacks, with the
@@ -685,6 +688,7 @@ README or status page. In CI, commit it or upload it with your other reports.
 | --- | --- | --- |
 | `-u` | | Target URL (or pass it as the first/last argument) |
 | `-H` | | Extra header sent only to the target site, `'Name: value'` or `@file` with one per line; repeatable. See [Scan behind a login](#scan-behind-a-login). `VULNGO_HEADERS` (one per line) works too |
+| `--lang` | `en` | Report language: `en` or `tr` (Turkish: terminal, HTML, Markdown, JSON texts and the interactive mode). `VULNGO_LANG` works too |
 | `--auth-state` | | Playwright storage state file saved after logging in: the site's cookies and localStorage are used |
 | `--auth-screenshots` | `false` | Keep page screenshots in a logged-in scan (left out by default) |
 | `-t` | `10s` | Per-request timeout |

@@ -2,6 +2,7 @@ package reporter
 
 import (
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"os"
 	"strconv"
 	"strings"
@@ -65,11 +66,11 @@ func Truncate(s string, n int) string {
 func ScopeText(rep *scanner.Report) string {
 	switch {
 	case rep.Files > 0 && len(rep.Pages) > 0:
-		return fmt.Sprintf("%d page(s) • %d file(s)", len(rep.Pages), rep.Files)
+		return i18n.Tf("%d page(s) • %d file(s)", len(rep.Pages), rep.Files)
 	case rep.Files > 0:
-		return fmt.Sprintf("%d file(s)", rep.Files)
+		return i18n.Tf("%d file(s)", rep.Files)
 	}
-	return fmt.Sprintf("%d page(s)", len(rep.Pages))
+	return i18n.Tf("%d page(s)", len(rep.Pages))
 }
 
 // UnavailableGroup is a set of checks that could not run for the same reason.

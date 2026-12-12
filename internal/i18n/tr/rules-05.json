@@ -1,0 +1,149 @@
+{
+ "rules": {
+  "seo.noindex": {
+   "title": "Sayfa arama motorlarına kendisini indekslememesini söylüyor",
+   "description": "Bir `noindex` yönergesi (meta robots etiketi veya X-Robots-Tag başlığı) sayfayı Google ve diğer arama motorlarının dışında tutar. Genellikle staging ortamından kalmıştır ve en yaygın yayın hatalarından biridir.",
+   "remediation": "Canlı ortamda `<meta name=\"robots\" content=\"noindex\">` etiketini ve `X-Robots-Tag: noindex` başlığını kaldırın. Yalnızca staging/önizleme sunucularında tutun."
+  },
+  "seo.robots-disallow-all": {
+   "title": "robots.txt tüm tarayıcıları engelliyor",
+   "description": "robots.txt her user agent için `Disallow: /` içeriyor; arama motorları siteyi taramaz. Bu, canlıya alınmış bir staging yapılandırmasının tipik belirtisidir.",
+   "remediation": "Taramaya izin veren bir canlı robots.txt kullanın (örn. `User-agent: *` ve boş `Disallow:`) ve sitemap'inizi bir `Sitemap:` satırıyla belirtin."
+  },
+  "seo.title-missing": {
+   "title": "Sayfanın başlığı yok",
+   "description": "<title>, arama sonuçlarında, tarayıcı sekmelerinde ve yer imlerinde gösterilen başlıktır. Olmazsa arama motorları kendileri bir tane uydurur.",
+   "remediation": "Her sayfaya yaklaşık 30-60 karakterlik, benzersiz ve açıklayıcı bir `<title>` ekleyin."
+  },
+  "seo.description-missing": {
+   "title": "Meta açıklama eksik",
+   "description": "Meta açıklama, arama sonuçlarında linkinizin altındaki metin olarak sıkça kullanılır; olmazsa arama motorları sayfadan rastgele bir metin seçer.",
+   "remediation": "Sayfanın 70-160 karakterlik özetiyle `<meta name=\"description\" content=\"…\">` ekleyin."
+  },
+  "seo.viewport-missing": {
+   "title": "Sayfa mobil cihazlar için ayarlanmamış",
+   "description": "Viewport meta etiketi olmadan telefonlar sayfayı masaüstü genişliğinde çizip küçültür ve metin okunamaz hale gelir. Google sıralamayı mobil tarayıcısıyla yapar.",
+   "remediation": "<head> içine `<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">` ekleyin."
+  },
+  "seo.lang-missing": {
+   "title": "Sayfa dili belirtilmemiş",
+   "description": "`lang` niteliği ekran okuyuculara metni nasıl telaffuz edeceklerini söyler; arama motorlarının ve tarayıcıların (çeviri, heceleme) sayfayı doğru işlemesine yardım eder.",
+   "remediation": "Dili kök elemanda belirtin, örn. `<html lang=\"tr\">` veya `<html lang=\"en\">`."
+  },
+  "seo.sitemap-missing": {
+   "title": "Sitemap bulunamadı",
+   "description": "Sitemap, arama motorlarının tüm sayfaları bulmasına yardım eder; özellikle az sayıda dış linki olan yeni sitelerde.",
+   "remediation": "/sitemap.xml yayınlayın (çoğu framework'ün bunun için eklentisi var) ve robots.txt'de `Sitemap: https://siteniz/sitemap.xml` ile belirtin."
+  },
+  "seo.robots-missing": {
+   "title": "robots.txt yok",
+   "description": "robots.txt zorunlu değildir, ama tarayıcılar sitemap'inizi ve tarama kurallarınızı orada arar.",
+   "remediation": "Taramaya izin veren ve sitemap'inizi gösteren bir /robots.txt ekleyin."
+  },
+  "seo.social-preview-missing": {
+   "title": "Link önizlemeleri ayarlanmamış",
+   "description": "Open Graph etiketleri olmadan WhatsApp, LinkedIn, Slack veya X'te paylaşılan linkler görsel olmadan ve tahmin edilmiş bir başlıkla görünür.",
+   "remediation": "`og:title`, `og:description` ve `og:image` (1200x630) meta etiketlerini ve `twitter:card`'ı ekleyin."
+  },
+  "seo.favicon-missing": {
+   "title": "Favicon yok",
+   "description": "Tarayıcılar her ziyarette /favicon.ico ister; olmazsa sekme ve yer imlerinde boş bir simge görünür, loglar 404'lerle dolar.",
+   "remediation": "Bir favicon ekleyin (`<link rel=\"icon\" href=\"/favicon.ico\">`, iOS için ayrıca apple-touch-icon)."
+  },
+  "seo.soft-404": {
+   "title": "Olmayan sayfalar 404 yerine 200 döndürüyor",
+   "description": "Bilinmeyen URL'ler 200 durum koduyla cevap veriyor. Arama motorları hata sayfalarını gerçek içerik gibi indeksler (\"soft 404\") ve izleme araçları kırık linkleri fark edemez. Tek sayfa uygulamalarda yaygındır.",
+   "remediation": "Bilinmeyen yollar için HTTP 404 döndürün. SPA'lar: router'ın bilmediği yollara sunucunun 404 cevabı vermesini sağlayın ya da `noindex` meta etiketli bir bulunamadı sayfası gösterin."
+  },
+  "seo.duplicate-host": {
+   "title": "Site hem www hem de www'siz sunuluyor",
+   "description": "Aynı içerik iki alan adında yönlendirme olmadan erişilebilir; bu, arama sıralama sinyallerini böler ve çerezleri ve analizi karıştırabilir.",
+   "remediation": "Tek bir standart alan adı seçin, diğerini ona 301 ile yönlendirin ve `<link rel=\"canonical\">` etiketleri ekleyin."
+  },
+  "seo.client-rendered": {
+   "title": "İçerik ancak JavaScript çalışınca görünüyor",
+   "description": "Sunucunun gönderdiği HTML neredeyse boş bir uygulama kabuğu; metin ve linkler tarayıcıda JavaScript ile oluşturuluyor. Google JavaScript'i çalıştırır (gecikmeyle), ama link önizlemeleri, birçok arama motoru ve ChatGPT, Claude ve Perplexity'nin arkasındaki yapay zekâ tarayıcıları HTML'i olduğu gibi okur ve boş bir sayfa görür.",
+   "remediation": "Sayfaları sunucuda veya derleme zamanında oluşturun: SSR veya statik üretimle Next.js / Nuxt / SvelteKit / Remix / Astro, ya da bir Vite / Create React App tek sayfa uygulaması için ön işleme (pre-rendering) adımı. En azından herkese açık sayfaların başlığını, açıklamasını, Open Graph etiketlerini ve ana metnini sunucuda oluşturun."
+  },
+  "seo.duplicate-title": {
+   "title": "Birden fazla sayfa aynı başlığı kullanıyor",
+   "description": "Aynı başlıklı sayfalar arama sonuçlarında birbiriyle yarışır ve ziyaretçiler sekmelerde veya sonuçlarda onları ayırt edemez. Genellikle bir şablon her sayfaya tek bir başlık koyar.",
+   "remediation": "Her sayfaya içeriğini anlatan kendi başlığını verin (örn. \"Fiyatlar – Marka\", \"Blog yazısı başlığı – Marka\"). Çoğu framework bunu rota bazında ayarlar (Next.js metadata, react-helmet, Laravel section'ları)."
+  },
+  "seo.duplicate-description": {
+   "title": "Birden fazla sayfa aynı meta açıklamayı kullanıyor",
+   "description": "Her sayfaya kopyalanmış bir açıklama, arama motorlarına sayfaya özel bir özet vermez; onlar da kendileri bir tane oluşturur.",
+   "remediation": "Önemli sayfalar için kısa, sayfaya özel bir meta açıklama yazın ya da ortak olanı kaldırın."
+  },
+  "seo.h1-missing": {
+   "title": "Ana başlığı (h1) olmayan sayfalar",
+   "description": "<h1> okuyuculara, ekran okuyuculara ve arama motorlarına sayfanın ne hakkında olduğunu söyler. Tek sayfa uygulamalarda yalnızca JavaScript çalıştıktan sonra görünebilir.",
+   "remediation": "Her sayfaya içeriğini anlatan tek bir <h1> verin; sayfa indekslenecekse onu sunucuda oluşturun."
+  },
+  "seo.canonical-mismatch": {
+   "title": "Canonical URL başka bir siteyi gösteriyor",
+   "description": "<link rel=\"canonical\"> etiketi arama motorlarına hangi URL'yi indeksleyeceklerini söyler. Farklı bir alan adını (çoğu zaman sayfanın derlendiği staging sitesini veya localhost'u) gösterdiğinde Google sizinkini değil o alan adını indeksler ya da hiçbirini indekslemez.",
+   "remediation": "Canonical URL'leri canlı ortamın temel URL'sinden üretin (SITE_URL / NEXT_PUBLIC_SITE_URL gibi bir ortam değişkeni) ve yeniden derleyin."
+  },
+  "seo.sitemap-invalid-url": {
+   "title": "Sitemap indekslenemeyen sayfaları listeliyor",
+   "description": "Sitemap hata veya yönlendirme döndüren URL'ler ya da noindex işaretli sayfalar içeriyor. Arama motorları çok sayıda geçersiz kayıt içeren sitemap'lere güvenini kaybeder.",
+   "remediation": "Sitemap'i canlı rotalardan yeniden oluşturun ve yalnızca son, indekslenebilir, 200 dönen URL'leri listeleyin."
+  },
+  "seo.hash-routing": {
+   "title": "Sayfalar arama motorlarının indekslemediği hash URL'lerinde (#/…)",
+   "description": "Sitenin rotaları /#/fiyatlar gibi hash URL'leri. Tarayıcılar # sonrasını sunucuya hiç göndermez ve arama motorları her hash rotasını ana sayfa sayar; bu sayfalar sıralamaya giremez ve kendi link önizlemelerini alamaz. Giriş arkasındaki bir uygulama için sorun değil; herkese açık sayfalar için sorundur.",
+   "remediation": "Router'ı history moduna geçirin: React Router'da HashRouter yerine createBrowserRouter/BrowserRouter, Vue Router'da createWebHashHistory() yerine createWebHistory(), Angular'da useHash: true olmadan. Sonra sunucunun her rotaya uygulamayla cevap vermesini sağlayın: Nginx `try_files $uri /index.html`, Netlify `/* /index.html 200`, bir Vercel rewrite'ı ya da framework'ünüzün fallback'i."
+  },
+  "indexing.canonical-broken": {
+   "title": "Canonical URL olmayan veya yönlenen bir sayfayı gösteriyor",
+   "description": "Bir sayfanın canonical etiketi hata döndüren veya yönlenen bir URL'yi gösteriyor. Arama motorları canonical'ı yok sayar ya da daha kötüsü sayfayı çalışmayan bir adres lehine indeksten çıkarır.",
+   "remediation": "Her canonical etiketini sayfanın son, çalışan (200) URL'sine, genellikle sayfanın kendi temiz adresine yönlendirin."
+  },
+  "indexing.orphan-pages": {
+   "title": "Sitemap'te olup hiçbir sayfanın link vermediği sayfalar",
+   "description": "Bu sitemap URL'lerine taranan hiçbir sayfadan link verilmiyor. Yetim sayfalar arama sonuçlarında az görünür ve çoğu zaman unutulmuş eski veya test sayfalarıdır.",
+   "remediation": "Bulunmasını istediğiniz sayfalara menüden veya ilgili sayfalardan link verin; kaldırılan sayfaları sitemap'ten çıkarın (ve yönlendirin)."
+  },
+  "indexing.robots-blocks-assets": {
+   "title": "robots.txt CSS veya JavaScript'i engelliyor",
+   "description": "Google sayfaları bir tarayıcı gibi çizer. robots.txt CSS veya JavaScript dosyalarını engellerse Google bozuk bir sayfa görür; sayfayı daha alt sıralara koyabilir veya içeriğini anlamayabilir.",
+   "remediation": "CSS/JS'inizle eşleşen Disallow kurallarını kaldırın (çoğu zaman `/wp-includes/`, `/assets/` veya `/static/`) ya da onlar için açık `Allow:` kuralları ekleyin."
+  },
+  "indexing.internal-redirects": {
+   "title": "İç linkler yönlendirmelere gidiyor",
+   "description": "Kendi sayfalarınız arasındaki linkler bir yönlendirmeden geçiyor (eski URL'ler, https:// yerine http://, eksik sondaki eğik çizgi). Her yönlendirme ziyaretçileri yavaşlatır ve tarama bütçesini harcar.",
+   "remediation": "Linkleri kanıtta gösterilen son URL'ye doğrudan gidecek şekilde güncelleyin."
+  },
+  "indexing.duplicate-variants": {
+   "title": "Aynı sayfa birden fazla URL'de cevap veriyor",
+   "description": "Bir sayfa URL'sinin varyantları (sonda eğik çizgili veya çizgisiz, farklı büyük/küçük harf, `/index.html`) yönlendirmek yerine aynı sayfayı 200 ile ve canonical etiketi olmadan döndürüyor. Arama motorları kopyaları indeksleyip sıralama sinyallerini aralarında bölebilir.",
+   "remediation": "Varyantları 301 ile tek bir tercih edilen biçime yönlendirin ya da en azından tercih edilen URL'yi gösteren bir canonical etiketi ekleyin."
+  },
+  "indexing.url-structure": {
+   "title": "Okunması veya paylaşılması zor URL'ler",
+   "description": "Bazı sayfa URL'leri büyük harf, alt çizgi, çok sayıda sorgu parametresi kullanıyor ya da çok uzun. Okunabilir, küçük harfli, tireli URL'ler daha kolay paylaşılır ve yinelenen URL sorunlarını önler.",
+   "remediation": "Kısa, küçük harfli ve tireli yollar kullanın (örn. `/blog/yayin-kontrol-listesi`) ve izleme parametrelerini iç linklerden uzak tutun."
+  },
+  "indexing.thin-content": {
+   "title": "Çok az metin içeren sayfalar",
+   "description": "Bu sayfalarda 150 kelimeden az görünür metin var. İçeriği zayıf sayfalar nadiren sıralamaya girer ve bütün sitenin kalitesiz görünmesine yol açabilir; bazen bitmemiş sayfalardır.",
+   "remediation": "Sıralamaya girmesi gereken sayfalara faydalı içerik ekleyin ya da yardımcı sayfaları (giriş, sepet, teşekkürler) `noindex` yapın."
+  },
+  "indexing.llms-txt": {
+   "title": "llms.txt dosyası yok",
+   "description": "llms.txt yeni ortaya çıkan, isteğe bağlı bir kullanım: yapay zekâ asistanları için sitenin kısa bir Markdown özeti ve önemli sayfalarına linkler. Resmî bir standart değildir ve arama motorları bunu istemez.",
+   "remediation": "İsterseniz sitenin bir paragraflık açıklamasını ve en önemli sayfalarınıza linkleri içeren bir `/llms.txt` yayınlayın."
+  },
+  "indexing.search-console": {
+   "title": "Google Search Console doğrulamasına dair bir iz yok",
+   "description": "google-site-verification meta etiketi veya DNS TXT kaydı bulunamadı. Search Console olmadan yayından sonraki indeksleme hatalarını, arama sorgularını veya cezaları göremezsiniz. (HTML dosyasıyla ya da Google Analytics üzerinden yapılan doğrulama dışarıdan görünmez.)",
+   "remediation": "Alan adını Google Search Console'da doğrulayın (en iyisi DNS TXT kaydı) ve sitemap'inizi gönderin; aynısını Bing Webmaster Tools'ta da yapın."
+  },
+  "indexing.analytics-missing": {
+   "title": "Analiz aracı bulunamadı",
+   "description": "Taranan sayfalarda web analizi bulunamadı; yayından sonra kaç kişinin geldiğini, nereden geldiğini veya nerede ayrıldığını bilemezsiniz.",
+   "remediation": "Yayından önce analiz ekleyin: gizlilik dostu araçlar (Plausible, Fathom, Matomo, Umami, Cloudflare Web Analytics) ya da çerez banner'ıyla Google Analytics."
+  }
+ }
+}

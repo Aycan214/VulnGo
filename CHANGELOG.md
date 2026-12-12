@@ -37,6 +37,10 @@ change flags or report fields.
   from the code and the site, and fixes for security headers, debug mode,
   cookie flags, CORS, CSRF, HTTPS redirects, compression, caching and exposed
   files show that stack's exact setting. JSON reports list it as `stack`.
+- Turkish reports: `--lang tr` (or `VULNGO_LANG=tr`, or `lang: tr` in the
+  config file) translates all 294 rules, every check, the stack-specific fixes,
+  the terminal, HTML and Markdown reports and the interactive mode. English
+  stays the default; tests fail if a rule or text lacks a translation.
 
 ### Distribution
 - Docker image `ghcr.io/aycan214/vulngo` (linux/amd64 and arm64) with

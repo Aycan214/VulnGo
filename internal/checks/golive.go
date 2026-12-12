@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -250,7 +251,7 @@ func devBuild(ctx context.Context, t *scanner.Target, s *site) (scanner.Finding,
 	f := siteFinding(ruleDevBuild, t, pages, strings.Join(hits, ", ")+" in "+joinLimited(shortURLs(pages), 3), "")
 	if server {
 		f.Severity = scanner.SeverityHigh
-		f.Title = "Development server running in production"
+		f.Title = i18n.T("Development server running in production")
 	}
 	if isLocalHost(t.URL.Hostname()) {
 		f.Severity = scanner.SeverityInfo // scanning a dev server on a dev machine

@@ -1,7 +1,9 @@
 package tui
 
 import (
+	"errors"
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"os"
 	"strings"
 	"time"
@@ -62,10 +64,10 @@ func newFormModel() formModel {
 		return ti
 	}
 	inputs := []textinput.Model{
-		mk("Target URL   : ", "https://staging.example.com", "", 512),
-		mk("Code         : ", "folder or GitHub link (optional: scan the source code too)", "", 1024),
-		mk("Extra header : ", "Authorization: Bearer … or Cookie: session=… (optional)", "", 2048),
-		mk("Timeout      : ", "10s", "10s", 16),
+		mk(i18n.T("Target URL   : "), "https://staging.example.com", "", 512),
+		mk(i18n.T("Code         : "), i18n.T("folder or GitHub link (optional: scan the source code too)"), "", 1024),
+		mk(i18n.T("Extra header : "), i18n.T("Authorization: Bearer … or Cookie: session=… (optional)"), "", 2048),
+		mk(i18n.T("Timeout      : "), "10s", "10s", 16),
 	}
 	inputs[0].Focus()
 	inputs[0].PromptStyle = st.Selected
@@ -132,7 +134,7 @@ func (m formModel) build() (FormResult, error) {
 	rawURL := strings.TrimSpace(m.inputs[fieldURL].Value())
 	res.Repo = strings.Trim(strings.TrimSpace(m.inputs[fieldRepo].Value()), `"'`)
 	if rawURL == "" && res.Repo == "" {
-		return FormResult{}, fmt.Errorf("enter a target URL, a code folder, or both")
+		return FormResult{}, errors.New(i18n.T("enter a target URL, a code folder, or both"))
 	}
 	if rawURL != "" {
 		u, err := scanner.ParseTargetURL(rawURL)
@@ -149,20 +151,20 @@ func (m formModel) build() (FormResult, error) {
 		}
 	default:
 		if st, err := os.Stat(res.Repo); err != nil || !st.IsDir() {
-			return FormResult{}, fmt.Errorf("%q is not a folder on this computer (give a folder or a GitHub/GitLab link)", res.Repo)
+			return FormResult{}, fmt.Errorf(i18n.T("%q is not a folder on this computer (give a folder or a GitHub/GitLab link)"), res.Repo)
 		}
 	}
 	headers := map[string]string{}
 	if raw := strings.TrimSpace(m.inputs[fieldHeader].Value()); raw != "" {
 		k, v, ok := strings.Cut(raw, ":")
 		if !ok || strings.TrimSpace(k) == "" {
-			return FormResult{}, fmt.Errorf("extra header must look like 'Name: value'")
+			return FormResult{}, errors.New(i18n.T("extra header must look like 'Name: value'"))
 		}
 		headers[strings.TrimSpace(k)] = strings.TrimSpace(v)
 	}
 	timeout, err := time.ParseDuration(strings.TrimSpace(m.inputs[fieldTimeout].Value()))
 	if err != nil || timeout <= 0 {
-		return FormResult{}, fmt.Errorf("timeout must be a positive duration such as 10s")
+		return FormResult{}, errors.New(i18n.T("timeout must be a positive duration such as 10s"))
 	}
 	res.Headers, res.Timeout, res.Insecure = headers, timeout, m.insecure
 	return res, nil
@@ -171,20 +173,20 @@ func (m formModel) build() (FormResult, error) {
 func (m formModel) View() string {
 	st := m.st
 	var b strings.Builder
-	fmt.Fprintf(&b, "%s  %s\n\n", st.Brand.Render("⬡ VULNGO "+version.String()), st.Muted.Render("Launch preflight for your site and code • by Larch Studios"))
+	fmt.Fprintf(&b, "%s  %s\n\n", st.Brand.Render("⬡ VULNGO "+version.String()), st.Muted.Render(i18n.T("Launch preflight for your site and code • by Larch Studios")))
 	for _, in := range m.inputs {
 		b.WriteString(in.View() + "\n")
 	}
-	tlsState := st.Success.Render("on")
+	tlsState := st.Success.Render(i18n.T("on"))
 	if m.insecure {
-		tlsState = st.Error.Render("off (--insecure)")
+		tlsState = st.Error.Render(i18n.T("off (--insecure)"))
 	}
-	b.WriteString(st.Muted.Render("Certificate verification: ") + tlsState + "\n")
+	b.WriteString(st.Muted.Render(i18n.T("Certificate verification: ")) + tlsState + "\n")
 	if m.errMsg != "" {
 		b.WriteString("\n" + st.Error.Render("✗ "+m.errMsg) + "\n")
 	}
-	b.WriteString("\n" + st.Hint.Render("Enter: Scan  •  Tab/↑/↓: Navigate  •  Ctrl+T: Toggle TLS verification  •  Esc: Quit"))
-	b.WriteString("\n" + st.Hint.Render("Only scan systems you own or are authorized to test."))
+	b.WriteString("\n" + st.Hint.Render(i18n.T("Enter: Scan  •  Tab/↑/↓: Navigate  •  Ctrl+T: Toggle TLS verification  •  Esc: Quit")))
+	b.WriteString("\n" + st.Hint.Render(i18n.T("Only scan systems you own or are authorized to test.")))
 	return "\n" + st.Box.Width(reporter.ClampWidth(m.width, 84, 44)).Render(b.String()) + "\n"
 }
 

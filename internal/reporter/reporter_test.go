@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"os"
 	"path/filepath"
 	"strings"
@@ -470,5 +471,43 @@ func TestAuthenticatedReportIsConfidential(t *testing.T) {
 	}
 	if !bytes.Contains(js, []byte(`"authenticated": true`)) {
 		t.Error(`JSON missing "authenticated": true`)
+	}
+}
+
+func TestLocalizeTurkish(t *testing.T) {
+	rep, _ := sampleReport()
+	if err := i18n.SetLang("tr"); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = i18n.SetLang("en") }()
+	rule := scanner.Rule{ID: "deps.vulnerable", Title: "Dependency with known vulnerabilities", Description: "d", Remediation: "r"}
+	rep.Rules = append(rep.Rules, rule)
+	f := scanner.NewFinding(rule, "package-lock.json", "lodash 4.17.15", "")
+	f.Title = rule.Title + ": lodash 4.17.15"
+	custom := scanner.NewFinding(rule, "x", "", "")
+	custom.Remediation = "a stack-specific fix"
+	rep.Findings = append(rep.Findings, f, custom)
+	rep.Checks = append(rep.Checks, scanner.CheckResult{ID: "wordpress", Name: "WordPress", Status: scanner.StatusNotApplicable, Note: "not a WordPress site"})
+	Localize(rep)
+	got := rep.Findings[len(rep.Findings)-2]
+	if got.Title != "Bilinen açıkları olan bağımlılık: lodash 4.17.15" || got.Evidence != "lodash 4.17.15" {
+		t.Errorf("title %q evidence %q", got.Title, got.Evidence)
+	}
+	if !strings.Contains(got.Remediation, "yükseltin") {
+		t.Errorf("remediation not translated: %q", got.Remediation)
+	}
+	if c := rep.Findings[len(rep.Findings)-1]; c.Remediation != "a stack-specific fix" {
+		t.Errorf("a fix written by a check must stay: %q", c.Remediation)
+	}
+	if c := rep.Checks[len(rep.Checks)-1]; c.Note != "WordPress sitesi değil" {
+		t.Errorf("check note: %q", c.Note)
+	}
+	md := RenderMarkdown(rep, scanner.GateResult{})
+	if !strings.Contains(md, "Yayına hazırlık") || !strings.Contains(md, "Bulgular") {
+		t.Errorf("Markdown chrome not translated:\n%s", md[:min(len(md), 400)])
+	}
+	html, _ := RenderHTML(rep, scanner.GateResult{})
+	if !bytes.Contains(html, []byte(`<html lang="tr">`)) || !bytes.Contains(html, []byte("Nasıl düzeltilir")) {
+		t.Error("HTML not translated")
 	}
 }

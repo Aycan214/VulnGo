@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 )
 
@@ -155,7 +156,7 @@ func securityTxt(ctx context.Context, t *scanner.Target) (scanner.Finding, bool)
 			}
 			if exp, err := time.Parse(time.RFC3339, strings.TrimSpace(v)); err == nil && exp.Before(now()) {
 				f := scanner.NewFinding(ruleSecurityTxt, resp.URL, "Expires: "+strings.TrimSpace(v), "expired")
-				f.Title = "security.txt has expired"
+				f.Title = i18n.T("security.txt has expired")
 				f.Severity = scanner.SeverityLow
 				return f, true
 			}

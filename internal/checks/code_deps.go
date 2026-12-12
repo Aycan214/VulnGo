@@ -17,6 +17,7 @@ import (
 	"sync"
 
 	"github.com/Aycan214/vulngo/internal/codebase"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"github.com/Aycan214/vulngo/internal/scanner"
 	"github.com/Aycan214/vulngo/internal/version"
 )
@@ -323,7 +324,7 @@ func maliciousFinding(p codebase.Package, ids []string, details map[string]*osvV
 			ev += "; it is a dev dependency, but it runs on every machine that installs it"
 		}
 		f := scanner.NewCodeFinding(ruleDepsMalicious, p.File, p.Line, ev, p.Ecosystem+"|"+p.Name+"|"+p.Version)
-		f.Title = fmt.Sprintf("Malicious package: %s %s", p.Name, p.Version)
+		f.Title = i18n.Tf("Malicious package: %s %s", p.Name, p.Version)
 		f.References = []string{"https://osv.dev/vulnerability/" + id}
 		return f, true
 	}
@@ -400,7 +401,7 @@ func packageFinding(p codebase.Package, ids []string, details map[string]*osvVul
 	evidence += ": " + strings.Join(parts, "; ")
 	f := scanner.NewCodeFinding(ruleDepsVulnerable, p.File, p.Line, evidence, p.Ecosystem+"|"+p.Name+"|"+p.Version)
 	f.Severity = worst
-	f.Title = fmt.Sprintf("Vulnerable dependency: %s %s", p.Name, p.Version)
+	f.Title = i18n.Tf("Vulnerable dependency: %s %s", p.Name, p.Version)
 	f.References = []string{"https://osv.dev/vulnerability/" + url.PathEscape(advsID(ids, details))}
 	return f, true
 }
@@ -768,7 +769,7 @@ func licenseFindings(rule scanner.Rule, list []codeHitPkg, projNote string) []sc
 			break
 		}
 		f := scanner.NewCodeFinding(rule, h.pkg.File, h.pkg.Line, fmt.Sprintf("%s %s: %s (%s)", h.pkg.Name, h.pkg.Version, h.license, projNote), h.pkg.Ecosystem+"|"+h.pkg.Name)
-		f.Title = fmt.Sprintf("%s: %s license", h.pkg.Name, h.license)
+		f.Title = i18n.Tf("%s: %s license", h.pkg.Name, h.license)
 		out = append(out, f)
 	}
 	return out

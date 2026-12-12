@@ -1,0 +1,119 @@
+{
+ "rules": {
+  "exposure.env-file": {
+   "title": "Ortam dosyası (.env) herkese açık",
+   "description": ".env dosyaları genellikle veritabanı şifreleri, API anahtarları ve imzalama sırları içerir. Herkes bu dosyayı indirebilir.",
+   "remediation": "Dosyayı web kökünden kaldırın, web sunucusunda nokta ile başlayan dosyaları engelleyin (Nginx: `location ~ /\\. { deny all; }`) ve içindeki her sırrı değiştirin."
+  },
+  "exposure.git": {
+   "title": "Git deposu herkese açık",
+   "description": "Açıkta kalan bir .git klasörü, saldırganların tüm kaynak kodu ve geçmişini indirmesini sağlar; commit edilip sonra silinen sırlar dahil.",
+   "remediation": "Git kopyası yerine derleme çıktısını yayına alın ya da web sunucusunda /.git erişimini engelleyin. Depoya bir kez bile commit edilmiş her sırrı değiştirin."
+  },
+  "exposure.credentials": {
+   "title": "Kimlik bilgisi dosyası herkese açık",
+   "description": "Bulut anahtarları, registry token'ları, şifre hash'leri veya özel anahtarlar içeren bir dosya indirilebiliyor.",
+   "remediation": "Dosyayı hemen web kökünden kaldırın ve açığa çıkan kimlik bilgilerini değiştirin."
+  },
+  "exposure.db-dump": {
+   "title": "Veritabanı dökümü herkese açık",
+   "description": "Bir SQL dökümü saklanan tüm veriyi açığa çıkarır; çoğu zaman kullanıcı kayıtları ve şifre hash'leri de içindedir.",
+   "remediation": "Dökümü web kökünden silin, yedekleri gizli bir depolamada tutun ve veri ihlali bildirimi (KVKK/GDPR) gerekip gerekmediğini değerlendirin."
+  },
+  "exposure.backup-archive": {
+   "title": "Yedek arşivi herkese açık",
+   "description": "Yedek arşivleri genellikle kaynak kodu, yapılandırma dosyalarını ve sırları içerir.",
+   "remediation": "Arşivleri web kökünden kaldırın ve yedekleri herkese sunulan klasörlerin dışında saklayın."
+  },
+  "exposure.debug-endpoint": {
+   "title": "Debug veya yönetim uç noktası herkese açık",
+   "description": "Tanılama uç noktaları yapılandırmayı, ortam değişkenlerini, bellek içeriğini veya iç metrikleri açığa çıkarır.",
+   "remediation": "Bu uç noktaları canlı ortamda kapatın ya da iç ağa / kimliği doğrulanmış yöneticilere sınırlayın (Spring: `management.endpoints.web.exposure.include=health`; Go: net/http/pprof'u herkese açık mux'a kaydetmeyin)."
+  },
+  "exposure.config-file": {
+   "title": "Yapılandırma dosyası herkese açık",
+   "description": "Yayın yapılandırması iç sunucu adlarını, servis yapısını ve bazen kimlik bilgilerini ortaya çıkarır.",
+   "remediation": "Yapılandırma dosyalarını web kökünün dışında tutun ve web sunucusunda bunlara erişimi engelleyin."
+  },
+  "exposure.directory-listing": {
+   "title": "Klasör listeleme açık",
+   "description": "Klasör listeleri, hiç link verilmemiş dosyaların (yüklemeler, yedekler, loglar) herkes tarafından gezilmesini sağlar.",
+   "remediation": "Otomatik listelemeyi kapatın. Nginx: `autoindex off;`  Apache: `Options -Indexes`."
+  },
+  "exposure.api-docs": {
+   "title": "API dokümantasyonu herkese açık",
+   "description": "OpenAPI/Swagger tanımı herkese açık. Herkese açık API'ler için sorun değil, ama iç API'lerde saldırgana tüm uç noktaların haritasını verir.",
+   "remediation": "API herkese açık olmayacaksa dokümanı yalnızca canlı olmayan ortamlarda ya da kimlik doğrulamanın arkasında sunun."
+  },
+  "exposure.admin-panel": {
+   "title": "Veritabanı veya yönetim paneline internetten erişilebiliyor",
+   "description": "Bir veritabanı yönetim aracına veya framework paneline herkes erişebiliyor. Botlar bu panellere sürekli şifre dener ve bu araçların uzun bir açık geçmişi var.",
+   "remediation": "Aracı canlı ortamdan kaldırın ya da VPN / IP izin listesiyle sınırlayıp ek bir kimlik doğrulama katmanının arkasına koyun. Laravel: Telescope/Horizon'u servis sağlayıcılarında kısıtlayın veya canlıda kapatın."
+  },
+  "exposure.log-file": {
+   "title": "Uygulama log dosyası herkese açık",
+   "description": "Uygulama logları stack trace'ler, SQL sorguları, e-posta adresleri, token'lar ve bazen formlarda gönderilmiş şifreler içerir.",
+   "remediation": "Logları web kökünün dışında tutun ve web sunucusunda *.log erişimini engelleyin. Laravel: proje kökünü değil yalnızca /public'i sunun. WordPress: WP_DEBUG_LOG'u wp-content dışındaki bir yola ayarlayın ya da kapatın."
+  },
+  "exposure.wordpress-users": {
+   "title": "WordPress kullanıcı adları listelenebiliyor",
+   "description": "WordPress REST API, sitenin kullanıcılarını giriş adlarıyla (slug) listeliyor. Saldırganlar bunları şifre tahmin saldırılarında kullanıcı adı olarak kullanır.",
+   "remediation": "/wp-json/wp/v2/users uç noktasını oturum açmış kullanıcılarla sınırlayın (bir güvenlik eklentisi ya da `rest_endpoints` filtresi) ve giriş adından farklı görünen adlar kullanın."
+  },
+  "exposure.file-index": {
+   "title": "Sitenin iç dosyalarını veya paketlerini ortaya çıkaran dosya",
+   "description": "Bir meta veri dosyası (macOS .DS_Store, Composer'ın installed.json'u) dosya adlarını veya kesin paket sürümlerini listeliyor; bu da saldırganın gizli dosyaları ya da açığı bilinen bağımlılıkları bulmasını kolaylaştırır.",
+   "remediation": "Dosyayı sunucudan silin, yayından hariç tutun (.gitignore / yayın hariç listesi) ve web sunucusunda erişimi engelleyin. Laravel: yalnızca /public klasörünü sunun."
+  },
+  "exposure.internal-status": {
+   "title": "Durum veya metrik uç noktası iç ayrıntıları gösteriyor",
+   "description": "Herkese açık bir health, status veya metrics uç noktası iç ayrıntılar döndürüyor: veritabanı ve önbellek durumu, sürümler, sunucu adları, bellek, işlem komut satırı veya Prometheus metrikleri. Saldırgana ne çalıştırdığınızı ve ne zaman zorlandığınızı söyler; metrikler çoğu zaman iş rakamlarını da içerir.",
+   "remediation": "Herkese açık sağlık kontrolünü yalın bir {\"status\":\"ok\"} ile sınırlayın; ayrıntılı health, /metrics ve /debug/vars'ı yalnızca iç bir portta ya da kimlik doğrulamanın arkasında sunun."
+  },
+  "frontend.secret-exposed": {
+   "title": "Gizli anahtar ön yüz kodunda açıkta",
+   "description": "Sunucu tarafında kalması gereken bir sır (ödeme, bulut, kaynak kod veya yapay zekâ sağlayıcı anahtarı) her ziyaretçinin tarayıcısına gönderiliyor. Herkes onu sayfadan veya JavaScript paketinden çıkarabilir.",
+   "remediation": "Anahtarı hemen iptal edip yenisini oluşturun, sonra ona ihtiyaç duyan çağrıyı backend'e taşıyın. Ön yüz kodunda yalnızca yayınlanabilir anahtarlar (örn. Stripe pk_live_) olmalı; NEXT_PUBLIC_ / VITE_ / REACT_APP_ gibi önekli derleme zamanı ortam değişkenlerinin asla sır tutmadığını kontrol edin."
+  },
+  "frontend.google-api-key": {
+   "title": "Ön yüz kodunda Google API anahtarı",
+   "description": "Maps/Firebase için Google API anahtarları herkese açık olacak şekilde tasarlanmıştır, ama kısıtlanmamış bir anahtar faturanız üzerinden veya başka Google API'leri için kötüye kullanılabilir.",
+   "remediation": "Google Cloud Console'da anahtarı kendi HTTP referrer'larınızla ve ihtiyaç duyduğu API'lerle sınırlayın."
+  },
+  "frontend.sourcemap-exposed": {
+   "title": "JavaScript source map dosyaları herkese açık",
+   "description": "Source map'ler orijinal, küçültülmemiş kaynak kodunuzu (yorumlar ve dosya yapısıyla) yeniden oluşturur; iç mantığı, API yollarını ve bazen sırları ortaya çıkarır.",
+   "remediation": ".map dosyalarını canlıya almayın ya da yalnızca hata takip aracınıza yükleyin. Vite: `build.sourcemap: false` (ya da 'hidden'); webpack: `devtool: false` veya 'hidden-source-map'; Next.js: `productionBrowserSourceMaps: false`."
+  },
+  "methods.trace-enabled": {
+   "title": "HTTP TRACE metodu açık",
+   "description": "TRACE isteği başlıklarıyla birlikte geri yansıtır. Başka hatalarla birleşince çerezleri veya kimlik başlıklarını açığa çıkarabilir (cross-site tracing) ve canlı ortamda hiç gerekmez.",
+   "remediation": "TRACE'i kapatın. Apache: `TraceEnable off`; Nginx varsayılan olarak TRACE desteklemez; uygulama sunucularında kullanmadığınız metotları reddedin."
+  },
+  "leaks.password-get-form": {
+   "title": "Şifre formu şifreyi URL'de gönderiyor",
+   "description": "Şifre alanı olan bir form GET metodunu kullanıyor (ya da metot belirtilmemiş; varsayılan GET), bu yüzden şifre adres çubuğuna, tarayıcı geçmişine, sunucu ve proxy loglarına ve başka sitelere giden Referer başlığına düşer.",
+   "remediation": "Forma `method=\"post\"` ekleyin ve sunucunun GET ile gelen girişleri reddetmesini sağlayın."
+  },
+  "leaks.token-in-url": {
+   "title": "URL'lerde token veya oturum kimliği",
+   "description": "Linkler veya istekler sorgu dizesinde sır taşıyor (erişim token'ları, API anahtarları, oturum kimlikleri, şifreler). URL'ler tarayıcı geçmişinde ve sunucu loglarında saklanır, Referer başlığıyla başka sitelere gider; yani sır sızar.",
+   "remediation": "Token'ları URL yerine Authorization başlığında veya bir çerezde (HttpOnly, Secure) gönderin; bu şekilde açığa çıkmış her token'ı değiştirin."
+  },
+  "leaks.cacheable-private-page": {
+   "title": "Oturum açılmış sayfalar önbelleğe alınıp başkalarına gösterilebilir",
+   "description": "Oturumunuzla (-H başlıkları) alınan sayfalarda `Cache-Control: private` veya `no-store` yok. Bir CDN veya paylaşımlı proxy bir kullanıcının kişisel sayfasını saklayıp sonraki ziyaretçiye gösterebilir.",
+   "remediation": "Oturum açmış kullanıcıya bağlı her yanıtta `Cache-Control: private, no-store` gönderin ve CDN'in oturum çerezi taşıyan yolları önbelleğe almadığından emin olun."
+  },
+  "leaks.public-bucket": {
+   "title": "Bulut depolama bucket'ı dosyalarını herkese listeliyor",
+   "description": "Sitenin dosya yüklediği bir depolama bucket'ı (Amazon S3, Google Cloud Storage, Azure Blob, DigitalOcean Spaces) içindeki tüm dosyaların herkes tarafından listelenmesine izin veriyor. Bucket'larda çoğu zaman bulunması hiç düşünülmemiş yüklemeler, dışa aktarımlar ve yedekler de olur.",
+   "remediation": "Herkese açık listelemeyi kapatın (S3: Block Public Access ya da herkes için `s3:ListBucket`'ı kaldırın; GCS: allUsers'ın listeleme iznini kaldırın; Azure: container erişim düzeyini Container değil Blob yapın). Herkese açık dosyaları tam URL'leriyle veya bir CDN üzerinden sunun."
+  },
+  "leaks.graphql-introspection": {
+   "title": "GraphQL introspection açık",
+   "description": "GraphQL uç noktası introspection sorgularına cevap veriyor ve herkese tüm şemayı veriyor: yönetici ve iç olanlar dahil her sorgu, mutation, tip ve alan. Saldırganların ilk çektiği şey budur.",
+   "remediation": "Canlı ortamda introspection'ı kapatın (Apollo Server: `introspection: false`; graphql-yoga/envelop: disable-introspection eklentisi; Hasura: yönetici olmayan roller için kapatın) ve sorgu derinliği ile maliyet sınırları ekleyin."
+  }
+ }
+}

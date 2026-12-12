@@ -1,7 +1,10 @@
 package checks
 
 import (
+	"regexp"
+
 	"context"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -68,6 +71,7 @@ func TestFrameworkFixes(t *testing.T) {
 
 // Every rule with stack fixes exists, and every fix is non-empty.
 func TestFrameworkFixRulesExist(t *testing.T) {
+	_, _, ui := i18n.Catalog("tr")
 	known := map[string]bool{}
 	for _, c := range All() {
 		for _, r := range c.Rules() {
@@ -78,9 +82,16 @@ func TestFrameworkFixRulesExist(t *testing.T) {
 		if !known[id] {
 			t.Errorf("stack fixes for unknown rule %s", id)
 		}
-		for s, fix := range fixes {
-			if strings.TrimSpace(fix) == "" || !slicesContains(stackOrder, s) {
+		for s, f := range fixes {
+			if strings.TrimSpace(f.format) == "" || !slicesContains(stackOrder, s) {
 				t.Errorf("%s: bad fix for %q", id, s)
+			}
+			// Every fix has Turkish text with the same fmt verbs.
+			tr, ok := ui[f.format]
+			if !ok || tr == "" {
+				t.Errorf("%s / %s: no Turkish text for %q", id, s, f.format)
+			} else if a, b := fixVerbs.FindAllString(f.format, -1), fixVerbs.FindAllString(tr, -1); strings.Join(a, " ") != strings.Join(b, " ") && len(f.args) > 0 {
+				t.Errorf("%s / %s: verbs %v, Turkish has %v", id, s, a, b)
 			}
 		}
 	}
@@ -103,3 +114,5 @@ func slicesContains(list []string, s string) bool {
 	}
 	return false
 }
+
+var fixVerbs = regexp.MustCompile(`%\[\d+\][a-z]`)

@@ -3,6 +3,7 @@ package scanner
 import (
 	"errors"
 	"fmt"
+	"github.com/Aycan214/vulngo/internal/i18n"
 	"strings"
 	"time"
 )
@@ -155,21 +156,20 @@ func EvaluateGate(r *Report, enabled bool, threshold Severity) GateResult {
 	switch {
 	case r.Interrupted:
 		g.Passed = false
-		g.Reason = "scan was interrupted; results are incomplete"
+		g.Reason = i18n.T("scan was interrupted; results are incomplete")
 	case !enabled:
-		g.Reason = "no gate configured (use --fail-on)"
+		g.Reason = i18n.T("no gate configured (use --fail-on)")
 	case len(r.FailedChecks()) > 0:
 		g.Passed = false
-		g.Reason = fmt.Sprintf("%d check(s) failed to run; results are incomplete", len(r.FailedChecks()))
+		g.Reason = i18n.Tf("%d check(s) failed to run; results are incomplete", len(r.FailedChecks()))
 	case g.Blocking > 0:
 		g.Passed = false
-		scope := ""
+		g.Reason = i18n.Tf("%d finding(s) at or above %s", g.Blocking, i18n.T(threshold.String()))
 		if r.BaselineApplied {
-			scope = "new "
+			g.Reason = i18n.Tf("%d new finding(s) at or above %s", g.Blocking, i18n.T(threshold.String()))
 		}
-		g.Reason = fmt.Sprintf("%d %sfinding(s) at or above %s", g.Blocking, scope, threshold)
 	default:
-		g.Reason = fmt.Sprintf("no findings at or above %s", threshold)
+		g.Reason = i18n.Tf("no findings at or above %s", i18n.T(threshold.String()))
 	}
 	return g
 }
