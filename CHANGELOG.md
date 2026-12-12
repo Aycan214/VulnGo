@@ -4,7 +4,7 @@ All notable changes to vulngo are listed here. Versions follow
 [Semantic Versioning](https://semver.org/); until 1.0, minor versions may
 change flags or report fields.
 
-## [v0.2.0] — unreleased
+## [v0.2.0] — 2026-12-12
 
 ### Security
 - Login headers (`-H`, typically a session cookie) now reach only the target's
