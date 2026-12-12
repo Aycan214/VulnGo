@@ -30,7 +30,7 @@ Wait+Screen@90s /authorized to test/
 Sleep 2s
 
 # Scroll back to the Launch Readiness Score.
-ScrollUp 36
+ScrollUp 37
 Sleep 5s
 
 Hide

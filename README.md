@@ -2,7 +2,7 @@
 
 **Launch Preflight for Your Site and Its Code** — *by Larch Studios*
 
-[![Version](https://img.shields.io/badge/version-v0.1.0-DE8B4B?style=flat-square)](https://github.com/Aycan214/vulngo/releases)
+[![Version](https://img.shields.io/badge/version-v0.2.0-DE8B4B?style=flat-square)](https://github.com/Aycan214/vulngo/releases)
 [![Go](https://img.shields.io/badge/go-1.26+-6B8E7A?style=flat-square)](https://go.dev/)
 [![CI](https://github.com/Aycan214/vulngo/actions/workflows/ci.yml/badge.svg)](https://github.com/Aycan214/vulngo/actions/workflows/ci.yml)
 [![Checks](https://img.shields.io/badge/checks-50-6B8E7A?style=flat-square)](#what-it-checks)
@@ -29,14 +29,16 @@ accessibility, performance, email/domain and the code itself, then gives a
 
 ---
 
-## What's in `v0.1.0` — First Public Release
+## What's New in `v0.2.0`
 
-- **Site and code in one report:** `vulngo https://staging.example.com --repo ./my-app` scans the live site and its source together, with one Launch Readiness Score and cross-checks between them.
-- **A real browser, automatically:** Core Web Vitals on phone and desktop, contrast, the axe-core WCAG audit, keyboard access, JavaScript errors, mobile layout and screenshots, using Chrome, Edge or Brave, or `vulngo install-browser`.
-- **Repo mode from a folder or a GitHub link:** keys in the code and the git history, vulnerable and malicious dependencies (OSV), SQL/command injection, XSS, SSRF and more with flow analysis, Firebase/Supabase rules, Docker, GitHub Actions, Kubernetes and Terraform.
-- **Launch-day failures:** payments still in test mode, development builds, forms without spam protection, incomplete certificate chains, the staging `noindex`, old URLs without redirects.
-- **Privacy and law:** consent and the Reject button, KVKK/GDPR notices, Turkish e-commerce duties, Impressum.
-- **CI-ready:** SARIF with line annotations, JUnit, Markdown, quality gate, baselines, pull request mode (`--diff-base`), SBOM (`--sbom`).
+- **GitHub Action:** `uses: Aycan214/vulngo@v0.2.0` scans your staging site and the pull request's code, keeps one PR comment with the score up to date and puts the findings on the changed lines.
+- **Docker image with Chromium:** `ghcr.io/aycan214/vulngo` runs every check on servers and in GitLab CI or any other system without a browser.
+- **Scan behind a login, safely:** `--auth-state` reads the file Playwright saves after logging in; secrets can come from a file or `VULNGO_HEADERS` instead of the command line; the session goes only to your site, and reports of logged-in scans are marked confidential without screenshots.
+- **Fixes for your stack:** vulngo detects Next.js, Laravel, Django, Express, Nginx, Vercel and more, and shows the exact setting to change.
+- **Deeper scans:** hash-router single-page apps (`/#/pricing`) are crawled in the browser; repo mode compares your OpenAPI spec with the routes in the code.
+- **Türkçe raporlar:** `--lang tr` writes every rule, fix and report in Turkish.
+
+Everything in each release is in the [changelog](./CHANGELOG.md).
 
 ---
 
@@ -182,7 +184,7 @@ With [Go 1.26 or newer](https://go.dev/dl/):
 ```bash
 git clone https://github.com/Aycan214/vulngo.git
 cd vulngo
-go build -o vulngo .            # Windows: go build -o vulngo.exe .  (or .\build.ps1 v0.1.0)
+go build -o vulngo .            # Windows: go build -o vulngo.exe .  (or .\build.ps1 v0.2.0)
 ```
 
 Without git, use **Code → Download ZIP** on the [repository page](https://github.com/Aycan214/vulngo).
