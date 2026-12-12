@@ -123,11 +123,12 @@ func (accessibilityCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner
 		return nil, err
 	}
 	var img, label, button, link, zoom, iframe, tabindex a11yIssue
-	for _, sp := range s.pages {
+	visible := s.visiblePages()
+	for _, sp := range visible {
 		auditPage(sp.page, sp.resp.URL, &img, &label, &button, &link, &zoom, &iframe, &tabindex)
 	}
 
-	total := len(s.pages)
+	total := len(visible)
 	var findings []scanner.Finding
 	report := func(rule scanner.Rule, issue *a11yIssue, noun string) {
 		if issue.count > 0 {

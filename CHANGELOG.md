@@ -25,6 +25,12 @@ change flags or report fields.
   and JSON reports confidential (`"authenticated": true`, JSON schema 1.1.0).
 - README: a "Scan behind a login" section.
 
+### Scanning
+- Hash-router single-page apps (`/#/pricing`): their routes are rendered in
+  the browser and checked for accessibility, contrast, WCAG and JavaScript
+  errors like any other page; `seo.hash-routing` reports that search engines
+  don't index them, with the router setting to change.
+
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.
 - golang.org/x/text upgraded to v0.45.0.

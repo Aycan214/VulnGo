@@ -491,7 +491,7 @@ func renderedSite(ctx context.Context, t *scanner.Target) (*site, []sitePage, er
 		return nil, nil, err
 	}
 	var out []sitePage
-	for _, sp := range s.pages {
+	for _, sp := range s.visiblePages() {
 		if sp.rendered != nil {
 			out = append(out, sp)
 		}

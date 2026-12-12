@@ -80,6 +80,11 @@ var (
 		Description: "Pages with identical titles compete with each other in search results, and visitors cannot tell them apart in tabs or results. Usually a template sets one title for every page.",
 		Remediation: "Give every page its own title that describes its content (e.g. \"Pricing – Brand\", \"Blog post title – Brand\"). Most frameworks set it per route (Next.js metadata, react-helmet, Laravel sections).",
 	}
+	ruleHashRouting = scanner.Rule{
+		ID: "seo.hash-routing", Title: "Pages live behind hash URLs (#/…) that search engines don't index", Severity: scanner.SeverityLow,
+		Description: "The site's routes are hash URLs like /#/pricing. Browsers never send the part after # to the server, and search engines treat every hash route as the home page, so these pages cannot rank or get their own link preview. Fine for an app behind a login; a problem for public pages.",
+		Remediation: "Switch the router to history mode: React Router createBrowserRouter/BrowserRouter instead of HashRouter, Vue Router createWebHistory() instead of createWebHashHistory(), Angular without useHash: true. Then let the server answer every route with the app: Nginx `try_files $uri /index.html`, Netlify `/* /index.html 200`, a Vercel rewrite, or your framework's fallback.",
+	}
 	ruleDuplicateDescription = scanner.Rule{
 		ID: "seo.duplicate-description", Title: "Several pages share the same meta description", Severity: scanner.SeverityInfo,
 		Description: "A description copied to every page gives search engines no page-specific snippet, so they generate one themselves.",
@@ -117,7 +122,7 @@ func (seoCheck) Description() string {
 func (seoCheck) Rules() []scanner.Rule {
 	return []scanner.Rule{ruleNoindex, ruleRobotsDisallowAll, ruleTitleMissing, ruleDescriptionMissing, ruleViewportMissing,
 		ruleLangMissing, ruleSitemapMissing, ruleRobotsMissing, ruleSocialPreview, ruleFaviconMissing, ruleSoft404, ruleDuplicateHost, ruleClientRendered,
-		ruleDuplicateTitle, ruleDuplicateDescription, ruleH1Missing, ruleCanonical, ruleSitemapInvalid}
+		ruleDuplicateTitle, ruleDuplicateDescription, ruleH1Missing, ruleCanonical, ruleSitemapInvalid, ruleHashRouting}
 }
 
 func (seoCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -135,6 +140,16 @@ func (seoCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, 
 	preview := isPreviewHost(t.URL.Hostname())
 	var findings []scanner.Finding
 	add := func(f scanner.Finding) { findings = append(findings, f) }
+
+	if len(s.hashRoutes) > 0 {
+		var routes []string
+		for _, r := range s.hashRoutes {
+			if u, err := url.Parse(r); err == nil {
+				routes = append(routes, u.Path+"#"+u.Fragment)
+			}
+		}
+		add(siteFinding(ruleHashRouting, t, []string{main.URL}, fmt.Sprintf("%d hash route(s) linked, e.g. %s", len(s.hashRoutes), joinLimited(routes, 3)), ""))
+	}
 
 	// Leftover staging directives. On a staging/preview host they are expected,
 	// so they are only informational there (but still listed as a reminder).

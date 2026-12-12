@@ -43,10 +43,18 @@ type sitePage struct {
 	// rendered is the browser render, nil without a browser.
 	rendered *browser.Page
 	depth    int
+	// hashRoute marks a hash-router route (/#/pricing) rendered in the browser.
+	hashRoute bool
 }
 
 type site struct {
 	pages []sitePage // HTML pages analysed, start page first
+	// hashPages are hash-router routes (/#/pricing) rendered in the browser.
+	// The server sends the same HTML for each, so they stay out of pages
+	// (what search engines and the HTML checks see); visiblePages adds them.
+	hashPages []sitePage
+	// hashRoutes lists every hash route the site links to.
+	hashRoutes []string
 	// status holds the status code of every URL fetched by the crawl.
 	status map[string]int
 	// linkedFrom maps each same-host link to the first page that links to it.
@@ -200,6 +208,7 @@ func crawl(ctx context.Context, t *scanner.Target) (*site, error) {
 			addPage(p.requested, p.resp, p.depth, rendered[i])
 		}
 	}
+	crawlHashRoutes(ctx, t, s, host, &renderBudget)
 	s.truncated = len(queue) > 0
 	for _, it := range queue {
 		s.unvisited = append(s.unvisited, it.url)
@@ -350,4 +359,103 @@ func renderForCrawl(ctx context.Context, t *scanner.Target, host string, urls []
 	}
 	wg.Wait()
 	return out
+}
+
+// maxHashPages caps how many hash routes are rendered.
+const maxHashPages = 20
+
+// visiblePages is every page a visitor can reach: the crawled pages and the
+// hash-router routes. Checks about what people see (accessibility, browser
+// checks, page text) read these; SEO and raw-HTML checks read s.pages.
+func (s *site) visiblePages() []sitePage {
+	return append(append([]sitePage(nil), s.pages...), s.hashPages...)
+}
+
+// hashRoute reports whether a fragment is a hash-router route ("/pricing",
+// "!/pricing") rather than an anchor ("main") or the root route.
+func hashRoute(frag string) bool {
+	r := strings.TrimPrefix(frag, "!")
+	return strings.HasPrefix(r, "/") && r != "/"
+}
+
+// hashLinks returns the page's same-host links to hash routes as absolute
+// URLs, skipping ones that look like they change state.
+func (p *page) hashLinks(host string) []string {
+	var out []string
+	seen := map[string]bool{}
+	for _, a := range p.find("a") {
+		r, err := url.Parse(strings.TrimSpace(a.attr("href")))
+		if err != nil || p.url == nil {
+			continue
+		}
+		abs := p.url.ResolveReference(r)
+		if !hashRoute(abs.Fragment) || !strings.EqualFold(abs.Host, host) || unsafeLinkPattern.MatchString(abs.Fragment) {
+			continue
+		}
+		frag := abs.Fragment
+		abs.Fragment, abs.RawFragment = "", ""
+		if abs.Path == "" {
+			abs.Path = "/"
+		}
+		if u := abs.String() + "#" + frag; !seen[u] {
+			seen[u] = true
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+// crawlHashRoutes renders the hash-router routes the rendered pages link to
+// (breadth-first, up to maxHashPages). Without a browser there is nothing to
+// render: every hash route is the same HTML.
+func crawlHashRoutes(ctx context.Context, t *scanner.Target, s *site, host string, budget *int) {
+	seen := map[string]bool{}
+	var queue []string
+	note := func(p *page) {
+		if p == nil {
+			return
+		}
+		for _, u := range p.hashLinks(host) {
+			if seen[u] {
+				continue
+			}
+			seen[u] = true
+			if len(s.hashRoutes) < 100 {
+				s.hashRoutes = append(s.hashRoutes, u)
+			}
+			queue = append(queue, u)
+		}
+	}
+	responses := map[string]*scanner.Response{}
+	for _, sp := range s.pages {
+		if sp.rendered != nil {
+			note(sp.page)
+		}
+		if u, err := url.Parse(sp.resp.URL); err == nil {
+			responses[normalizeURL(u)] = sp.resp
+		}
+	}
+	for len(queue) > 0 && len(s.hashPages) < maxHashPages && *budget > 0 && ctx.Err() == nil {
+		n := min(len(queue), crawlBatch, maxHashPages-len(s.hashPages))
+		batch := queue[:n]
+		queue = queue[n:]
+		rendered := renderForCrawl(ctx, t, host, batch, budget)
+		for i, u := range batch {
+			r := rendered[i]
+			if r == nil {
+				continue
+			}
+			base := s.pages[0].resp
+			if pu, err := url.Parse(u); err == nil {
+				if resp, ok := responses[normalizeURL(pu)]; ok {
+					base = resp
+				}
+			}
+			resp := *base
+			resp.URL = u
+			p := parsePage(u, []byte(r.HTML))
+			s.hashPages = append(s.hashPages, sitePage{url: u, resp: &resp, page: p, raw: parsePage(base.URL, base.Body), rendered: r, depth: 1, hashRoute: true})
+			note(p)
+		}
+	}
 }
