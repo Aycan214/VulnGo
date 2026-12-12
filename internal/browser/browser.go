@@ -197,6 +197,11 @@ func start(opts Options, path string, safe bool) (*Browser, error) {
 			allocOpts = append(allocOpts, chromedp.NoSandbox) // Chrome refuses to run as root otherwise
 		}
 	}
+	if runtime.GOOS == "linux" && inContainer() {
+		// Docker blocks the namespaces Chrome's sandbox needs; the container,
+		// run as a non-root user and thrown away after the scan, isolates it.
+		allocOpts = append(allocOpts, chromedp.NoSandbox)
+	}
 	if opts.Insecure {
 		allocOpts = append(allocOpts, chromedp.Flag("ignore-certificate-errors", true))
 	}
@@ -851,4 +856,18 @@ func localStorageScript(origin string, items map[string]string) string {
     try { if (localStorage.getItem(k) === null) localStorage.setItem(k, items[k]); } catch (e) {}
   }
 })();`, o, it)
+}
+
+// inContainer reports whether vulngo runs in a container: its own image sets
+// VULNGO_CONTAINER=1; Docker and Podman leave a marker file.
+func inContainer() bool {
+	if os.Getenv("VULNGO_CONTAINER") == "1" {
+		return true
+	}
+	for _, marker := range []string{"/.dockerenv", "/run/.containerenv"} {
+		if _, err := os.Stat(marker); err == nil {
+			return true
+		}
+	}
+	return false
 }

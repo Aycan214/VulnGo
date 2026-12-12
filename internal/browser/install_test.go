@@ -90,3 +90,10 @@ func TestUnzipRejectsEscapes(t *testing.T) {
 		t.Error("the escaping file was written")
 	}
 }
+
+func TestInContainer(t *testing.T) {
+	t.Setenv("VULNGO_CONTAINER", "1")
+	if !inContainer() {
+		t.Error("VULNGO_CONTAINER=1 must count as a container")
+	}
+}

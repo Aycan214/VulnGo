@@ -157,6 +157,24 @@ To run `vulngo` from any folder, put it on your `PATH`: on macOS and Linux
 as `C:\Users\<you>\bin` and add that folder to the user `Path` (Settings →
 System → About → Advanced system settings → Environment Variables).
 
+### Or run it with Docker
+
+The image has Chromium and git inside, so every check runs on servers and CI
+systems without a browser (Linux, amd64 and arm64):
+
+```bash
+docker run --rm ghcr.io/aycan214/vulngo https://staging.example.com
+
+# Reports in the current folder, the repository scanned too, from a clean,
+# read-only container every time
+docker run --rm --read-only --tmpfs /tmp --user "$(id -u):$(id -g)" \
+  -v "$PWD:/work" ghcr.io/aycan214/vulngo \
+  https://staging.example.com --repo . --output-format html --output-dir reports
+```
+
+Inside the container Chrome's own sandbox can't start, so vulngo turns it off
+there; the container, thrown away after the scan, is the isolation.
+
 ### Or build from source
 
 With [Go 1.26 or newer](https://go.dev/dl/):

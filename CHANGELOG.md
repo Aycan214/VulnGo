@@ -38,6 +38,12 @@ change flags or report fields.
   cookie flags, CORS, CSRF, HTTPS redirects, compression, caching and exposed
   files show that stack's exact setting. JSON reports list it as `stack`.
 
+### Distribution
+- Docker image `ghcr.io/aycan214/vulngo` (linux/amd64 and arm64) with
+  Chromium and git, so every check runs where no browser is installed; it
+  runs as a non-root user and works with `--read-only --tmpfs /tmp`. CI
+  builds it and scans the demo site from a read-only container.
+
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.
 - golang.org/x/text upgraded to v0.45.0.
