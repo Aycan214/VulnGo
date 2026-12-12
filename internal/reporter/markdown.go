@@ -34,6 +34,9 @@ func RenderMarkdown(rep *scanner.Report, gate scanner.GateResult) string {
 		status = "ℹ️ REPORT"
 	}
 	fmt.Fprintf(&b, "## %s — vulngo Launch Preflight\n\n", status)
+	if rep.Authenticated {
+		b.WriteString("> 🔒 **Confidential:** this scan ran logged in, so findings and evidence can contain data from logged-in pages. Share it only with people allowed to see that data.\n\n")
+	}
 	fmt.Fprintf(&b, "**Target:** `%s` | **Duration:** `%s` | **Checks:** `%d`", mdCode(rep.Target), FormatDuration(rep.Duration()), len(rep.Checks))
 	if len(rep.Pages) > 0 || rep.Files == 0 {
 		fmt.Fprintf(&b, " | **Pages:** `%d`", len(rep.Pages))

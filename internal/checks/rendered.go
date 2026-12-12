@@ -131,7 +131,7 @@ func (vitalsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findin
 			defer wg.Done()
 			sem <- struct{}{}
 			defer func() { <-sem }()
-			runs[i].page, errs[i] = renderWith(ctx, t, runs[i].url, browser.RenderOptions{Measure: true, Desktop: runs[i].desktop, Screenshot: i < 2, CPUProfile: i == 0})
+			runs[i].page, errs[i] = renderWith(ctx, t, runs[i].url, browser.RenderOptions{Measure: true, Desktop: runs[i].desktop, Screenshot: i < 2 && t.ScreenshotsAllowed(), CPUProfile: i == 0})
 		}()
 	}
 	wg.Wait()

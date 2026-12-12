@@ -20,6 +20,10 @@ change flags or report fields.
   the target's unexpired cookies join the requests, its localStorage (where
   many single-page apps keep their token) is set in the browser before the
   page's scripts run. Nothing goes to other sites.
+- A logged-in scan leaves page screenshots out of the report (they can show
+  account data; `--auth-screenshots` keeps them) and marks the HTML, Markdown
+  and JSON reports confidential (`"authenticated": true`, JSON schema 1.1.0).
+- README: a "Scan behind a login" section.
 
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.

@@ -132,6 +132,7 @@ func Run(ctx context.Context, t *Target, checks []Check, opts RunOptions) *Repor
 	}
 	rep.Pages = t.Pages()
 	rep.Screenshots = t.Screenshots()
+	rep.Authenticated = t.Authenticated()
 	t.Close() // stops a headless browser, if a check started one
 
 	seen := make(map[string]bool)

@@ -37,6 +37,9 @@ type Options struct {
 	// AuthStateFile is a Playwright storage state file: its cookies for the
 	// target join the Cookie header, its localStorage goes to the browser.
 	AuthStateFile string
+	// AuthScreenshots keeps page screenshots in a logged-in scan; by default
+	// they are left out, as they can show the account's data.
+	AuthScreenshots bool
 	// LocalStorage is set in the browser for the target origin only.
 	LocalStorage map[string]string
 	// Insecure skips certificate verification for content checks. Certificate
@@ -661,6 +664,12 @@ func (t *Target) Authenticated() bool {
 		}
 	}
 	return false
+}
+
+// ScreenshotsAllowed reports whether page screenshots may go into the report:
+// not in a logged-in scan, unless the user asked for them (--auth-screenshots).
+func (t *Target) ScreenshotsAllowed() bool {
+	return !t.Authenticated() || t.opts.AuthScreenshots
 }
 
 // IsCredentialHeader reports whether a header carries a login: a cookie, an

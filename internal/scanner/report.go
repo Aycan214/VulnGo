@@ -49,6 +49,9 @@ type Report struct {
 	Pages []string
 	// Suppressed counts findings hidden by the config file's ignore list.
 	Suppressed int
+	// Authenticated is true when the scan sent login credentials: the report
+	// can hold data from logged-in pages and is marked confidential.
+	Authenticated bool
 	// Screenshots of the start page (phone and desktop) in browser mode.
 	Screenshots []Screenshot
 	// BaselineApplied is true when findings were compared with a baseline.

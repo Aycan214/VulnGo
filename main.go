@@ -201,6 +201,7 @@ func run(args []string) int {
 	fs.SetOutput(io.Discard)
 	target := fs.String("u", "", "Target URL to scan, e.g. https://staging.example.com")
 	headers := &headerFlag{}
+	authScreenshots := fs.Bool("auth-screenshots", false, "Keep page screenshots in a logged-in scan (left out by default: they can show account data)")
 	authState := fs.String("auth-state", "", "Playwright storage state file saved after logging in (cookies and localStorage); only the target's own entries are used")
 	fs.Var(headers, "H", "Header sent to the target site only, 'Name: value' or @file with one per line (repeatable; e.g. the session cookie to scan behind login; VULNGO_HEADERS works too)")
 	resolve := resolveFlag{}
@@ -380,21 +381,22 @@ func run(args []string) int {
 		repoPath, repoLabel = dir, strings.TrimSpace(*repoDir)
 	}
 	opts := scanner.Options{
-		Timeout:       *timeout,
-		Headers:       headers.values,
-		AuthStateFile: strings.TrimSpace(*authState),
-		Insecure:      *insecure,
-		Concurrency:   *concurrency,
-		Resolve:       resolve,
-		MaxPages:      *maxPages,
-		Browser:       *browserMode,
-		BrowserPath:   *browserPath,
-		BrowserPages:  *browserPages,
-		ConsentTest:   *consentTest,
-		OldURLs:       *oldURLs,
-		Repo:          repoPath,
-		RepoLabel:     repoLabel,
-		Offline:       *offline,
+		Timeout:         *timeout,
+		Headers:         headers.values,
+		AuthStateFile:   strings.TrimSpace(*authState),
+		AuthScreenshots: *authScreenshots,
+		Insecure:        *insecure,
+		Concurrency:     *concurrency,
+		Resolve:         resolve,
+		MaxPages:        *maxPages,
+		Browser:         *browserMode,
+		BrowserPath:     *browserPath,
+		BrowserPages:    *browserPages,
+		ConsentTest:     *consentTest,
+		OldURLs:         *oldURLs,
+		Repo:            repoPath,
+		RepoLabel:       repoLabel,
+		Offline:         *offline,
 	}
 	var t *scanner.Target
 	if hasSite {

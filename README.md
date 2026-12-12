@@ -23,6 +23,7 @@ accessibility, performance, email/domain and the code itself, then gives a
 **[Your first scan](#your-first-scan)** ·
 **[What it checks](#what-it-checks)** ·
 **[Repo mode](#repo-mode-scan-the-source-code)** ·
+**[Behind a login](#scan-behind-a-login)** ·
 **[CI usage](#ci-usage)** ·
 **[Changelog](./CHANGELOG.md)**
 
@@ -414,6 +415,50 @@ at that level that staging doesn't. Checks that ran in only one of the reports
 (for example browser checks when one scan used `--browser off`) are listed
 separately instead of being reported as differences.
 
+### Scan behind a login
+
+Dashboards, admin panels and account pages are where many launch bugs hide.
+Give vulngo the session of a **test account** and it scans those pages too.
+The easiest way is to log in once with [Playwright](https://playwright.dev/)
+and save the session:
+
+```bash
+npx playwright codegen --save-storage=auth.json https://staging.example.com/login
+vulngo https://staging.example.com/dashboard --auth-state auth.json
+```
+
+Or pass the session cookie or token yourself, from a file or the environment,
+so it never lands in your shell history:
+
+```bash
+# auth.txt holds one 'Name: value' per line, e.g. Cookie: session=…
+vulngo https://staging.example.com -H @auth.txt
+
+# One header per line; in GitHub Actions put it in a secret
+VULNGO_HEADERS="Authorization: Bearer …" vulngo https://staging.example.com
+```
+
+What vulngo does with your session:
+
+- **Sends it only to the scanned site's own origin** (same scheme, host and
+  port): never to third-party links, CDNs, other subdomains or redirects that
+  leave the site, and never over plain HTTP to an HTTPS site.
+- **`--auth-state` takes only what belongs to the site:** its unexpired
+  cookies (secure ones over HTTPS only) and its own localStorage, which the
+  browser sets before the page's scripts run (where many single-page apps keep
+  their token).
+- **Keeps it out of every report and log.** Exported reports are marked
+  **Confidential** and leave out page screenshots, which can show account
+  data; add `--auth-screenshots` to keep them.
+- **Leaves nothing behind:** the browser profile is a temporary folder that is
+  deleted when the scan ends.
+- **Still only reads.** It never submits forms and skips links named like
+  logout, delete, remove or unsubscribe, but use a test account rather than a
+  real admin all the same.
+
+If your API lives on another origin (for example `api.example.com`), those
+requests go without the session, by design.
+
 ### Launch day checklist
 
 The HTML and Markdown reports end with the steps vulngo can't take for you
@@ -587,7 +632,9 @@ README or status page. In CI, commit it or upload it with your other reports.
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-u` | | Target URL (or pass it as the first/last argument) |
-| `-H` | | Extra header, `'Name: value'`, repeatable. Use it to scan behind a login: `-H 'Cookie: session=…'` |
+| `-H` | | Extra header sent only to the target site, `'Name: value'` or `@file` with one per line; repeatable. See [Scan behind a login](#scan-behind-a-login). `VULNGO_HEADERS` (one per line) works too |
+| `--auth-state` | | Playwright storage state file saved after logging in: the site's cookies and localStorage are used |
+| `--auth-screenshots` | `false` | Keep page screenshots in a logged-in scan (left out by default) |
 | `-t` | `10s` | Per-request timeout |
 | `-c` | `5` | Maximum concurrent requests |
 | `--resolve` | | Pin `host:port:ip` like curl, repeatable: scan a new server under its real domain before the DNS switch |

@@ -53,6 +53,9 @@ func RenderTerminal(w io.Writer, st theme.Styles, rep *scanner.Report, gate scan
 	)
 	fmt.Fprintln(w)
 	fmt.Fprintln(w, st.Box.Width(boxW).Render(header))
+	if rep.Authenticated {
+		fmt.Fprintln(w, " "+st.Muted.Render("Logged-in scan: exported reports are marked confidential and leave out page screenshots (--auth-screenshots keeps them)."))
+	}
 
 	// Severity summary
 	var parts []string

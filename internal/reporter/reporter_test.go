@@ -443,3 +443,32 @@ func TestImportSARIF(t *testing.T) {
 		t.Error("a missing file is an error")
 	}
 }
+
+// A logged-in scan is marked confidential in every exported report.
+func TestAuthenticatedReportIsConfidential(t *testing.T) {
+	rep, gate := sampleReport()
+	plainHTML, _ := RenderHTML(rep, gate)
+	if bytes.Contains(plainHTML, []byte("Confidential")) || strings.Contains(RenderMarkdown(rep, gate), "Confidential") {
+		t.Fatal("an anonymous scan must not be marked confidential")
+	}
+	rep.Authenticated = true
+	html, err := RenderHTML(rep, gate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"<strong>Confidential.</strong>", `<meta name="robots" content="noindex, nofollow">`, "<title>CONFIDENTIAL · "} {
+		if !bytes.Contains(html, []byte(want)) {
+			t.Errorf("HTML missing %q", want)
+		}
+	}
+	if !strings.Contains(RenderMarkdown(rep, gate), "**Confidential:**") {
+		t.Error("Markdown missing the confidential note")
+	}
+	js, err := RenderJSON(rep, gate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(js, []byte(`"authenticated": true`)) {
+		t.Error(`JSON missing "authenticated": true`)
+	}
+}

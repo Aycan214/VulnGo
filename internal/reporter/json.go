@@ -13,7 +13,7 @@ import (
 )
 
 // SchemaVersion versions the JSON report format.
-const SchemaVersion = "1.0.0"
+const SchemaVersion = "1.1.0"
 
 type jsonTool struct {
 	Name    string `json:"name"`
@@ -38,6 +38,7 @@ type jsonReport struct {
 	FinishedAt    string                `json:"finished_at"`
 	DurationMs    int64                 `json:"duration_ms"`
 	Interrupted   bool                  `json:"interrupted"`
+	Authenticated bool                  `json:"authenticated"`
 	Baseline      bool                  `json:"baseline_applied"`
 	Summary       jsonSummary           `json:"summary"`
 	Readiness     scanner.Readiness     `json:"readiness"`
@@ -71,6 +72,7 @@ func RenderJSON(rep *scanner.Report, gate scanner.GateResult) ([]byte, error) {
 		FinishedAt:    rep.FinishedAt.UTC().Format(time.RFC3339),
 		DurationMs:    rep.Duration().Milliseconds(),
 		Interrupted:   rep.Interrupted,
+		Authenticated: rep.Authenticated,
 		Baseline:      rep.BaselineApplied,
 		Summary:       jsonSummary{Total: counts.Total(), New: rep.NewCount(), Pages: len(rep.Pages), Files: rep.Files, Suppressed: rep.Suppressed, BySeverity: bySev},
 		Pages:         pages,

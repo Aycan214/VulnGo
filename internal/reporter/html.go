@@ -28,24 +28,25 @@ type htmlFinding struct {
 }
 
 type htmlData struct {
-	Target      string
-	Version     string
-	GeneratedAt string
-	Duration    string
-	Checks      []scanner.CheckResult
-	Severities  []htmlSeverity
-	Findings    []htmlFinding
-	Total       int
-	Gate        scanner.GateResult
-	ShowGate    bool
-	Interrupted bool
-	Disclaimer  string
-	Readiness   htmlReadiness
-	PageCount   int
-	Scope       string
-	Pages       []string
-	Screenshots []htmlShot
-	Checklist   []string
+	Target       string
+	Version      string
+	GeneratedAt  string
+	Duration     string
+	Checks       []scanner.CheckResult
+	Severities   []htmlSeverity
+	Findings     []htmlFinding
+	Total        int
+	Gate         scanner.GateResult
+	ShowGate     bool
+	Interrupted  bool
+	Disclaimer   string
+	Readiness    htmlReadiness
+	PageCount    int
+	Scope        string
+	Pages        []string
+	Screenshots  []htmlShot
+	Confidential bool
+	Checklist    []string
 }
 
 type htmlCategory struct {
@@ -78,22 +79,23 @@ func severityClass(s scanner.Severity) string { return "sev-" + s.String() }
 func RenderHTML(rep *scanner.Report, gate scanner.GateResult) ([]byte, error) {
 	counts := rep.Counts()
 	data := htmlData{
-		Target:      rep.Target,
-		Version:     version.String(),
-		GeneratedAt: rep.FinishedAt.UTC().Format("2006-01-02 15:04:05 UTC"),
-		Duration:    FormatDuration(rep.Duration()),
-		Checks:      rep.Checks,
-		Total:       counts.Total(),
-		Gate:        gate,
-		ShowGate:    gate.Enabled || rep.Interrupted,
-		Interrupted: rep.Interrupted,
-		Disclaimer:  Disclaimer,
-		Readiness:   newHTMLReadiness(scanner.ComputeReadiness(rep)),
-		PageCount:   len(rep.Pages),
-		Scope:       ScopeText(rep),
-		Pages:       rep.Pages,
-		Screenshots: htmlShots(rep.Screenshots),
-		Checklist:   LaunchChecklist(rep),
+		Target:       rep.Target,
+		Version:      version.String(),
+		GeneratedAt:  rep.FinishedAt.UTC().Format("2006-01-02 15:04:05 UTC"),
+		Duration:     FormatDuration(rep.Duration()),
+		Checks:       rep.Checks,
+		Total:        counts.Total(),
+		Gate:         gate,
+		ShowGate:     gate.Enabled || rep.Interrupted,
+		Interrupted:  rep.Interrupted,
+		Disclaimer:   Disclaimer,
+		Readiness:    newHTMLReadiness(scanner.ComputeReadiness(rep)),
+		PageCount:    len(rep.Pages),
+		Scope:        ScopeText(rep),
+		Pages:        rep.Pages,
+		Screenshots:  htmlShots(rep.Screenshots),
+		Confidential: rep.Authenticated,
+		Checklist:    LaunchChecklist(rep),
 	}
 	for _, s := range scanner.AllSeverities {
 		data.Severities = append(data.Severities, htmlSeverity{Label: s.Label(), Class: severityClass(s), Count: counts[s]})
@@ -114,7 +116,8 @@ const htmlTemplate = `<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>vulngo Launch Readiness Report</title>
+{{if .Confidential}}<meta name="robots" content="noindex, nofollow">
+{{end}}<title>{{if .Confidential}}CONFIDENTIAL · {{end}}vulngo Launch Readiness Report</title>
 <style>
   :root { --bg:#0B0D0C; --surface:#131614; --surface2:#1A1E1B; --border:#2A2E2B; --text:#ECEAE6; --muted:#6C7075;
           --brand:#DE8B4B; --green:#6B8E7A; --amber:#C89B54; --red:#C85A48; }
@@ -180,6 +183,12 @@ const htmlTemplate = `<!DOCTYPE html>
     <span class="brand">VULNGO</span><span class="target">{{.Target}}</span>
     <div class="meta">Generated {{.GeneratedAt}} • Duration {{.Duration}} • {{len .Checks}} checks • {{.Scope}} • vulngo {{.Version}}</div>
   </div>
+  {{if .Confidential}}
+  <div class="card" style="border-left: 4px solid #C65A46">
+    <strong>Confidential.</strong> This scan ran logged in, so findings and evidence can contain data from logged-in pages.
+    Share the report only with people allowed to see that data. Page screenshots are left out unless the scan used --auth-screenshots.
+  </div>
+  {{end}}
 
   <div class="card ready">
     <div>
