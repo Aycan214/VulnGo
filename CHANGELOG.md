@@ -30,6 +30,9 @@ change flags or report fields.
   the browser and checked for accessibility, contrast, WCAG and JavaScript
   errors like any other page; `seo.hash-routing` reports that search engines
   don't index them, with the router setting to change.
+- Repo mode: the new `apispec` check compares the OpenAPI / Swagger file with
+  the routes in the code (undocumented routes, stale spec paths, writes the
+  spec leaves without authentication). It only reads files.
 
 ### Changed
 - The module path is `github.com/Aycan214/vulngo`.

@@ -50,6 +50,7 @@ func Code() []scanner.Check {
 		Input(),
 		Errors(),
 		Routes(),
+		APISpec(),
 		Sessions(),
 		Config(),
 		Docker(),

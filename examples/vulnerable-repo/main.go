@@ -148,7 +148,43 @@ CMD ["npm", "start"]
   cvv        String
 }
 `,
-		"admin/requirements.txt":        "Django==3.2.0\n",
+		"admin/requirements.txt": "Django==3.2.0\n",
+		// The API spec has drifted: /api/thumbnail is missing, /api/orders/export
+		// is gone from the code, and uploads need no login per the spec.
+		"openapi.yaml": `openapi: 3.0.3
+info:
+  title: Demo shop API
+  version: "1.0"
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: sid
+paths:
+  /api/login:
+    post:
+      responses:
+        "200":
+          description: logged in
+  /api/products/{id}:
+    get:
+      responses:
+        "200":
+          description: a product
+  /api/avatar:
+    post:
+      responses:
+        "200":
+          description: uploaded
+  /api/orders/export:
+    get:
+      security:
+        - session: []
+      responses:
+        "200":
+          description: CSV export
+`,
 		"firestore.rules":               "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if true;\n    }\n  }\n}\n",
 		".github/workflows/preview.yml": "name: preview\non: pull_request_target\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: npm ci && npm run build\n",
 		"admin/admin_site/settings.py": `DEBUG = True
