@@ -48,13 +48,14 @@ var ErrNotFound = errors.New("no Chrome, Edge or Chromium found")
 
 // Options configure a browser session.
 type Options struct {
-	ExecPath   string            // "" finds Chrome, Edge or Chromium
-	TargetHost string            // host[:port] that receives Headers
-	Headers    map[string]string // sent only to TargetHost
-	Resolve    map[string]string // host:port -> IP, like curl --resolve
-	Insecure   bool              // accept invalid certificates
-	UserAgent  string            // appended to the browser's own user agent
-	Tabs       int               // pages rendered in parallel (default 2)
+	ExecPath     string            // "" finds Chrome, Edge or Chromium
+	TargetHost   string            // host[:port] that receives Headers
+	TargetScheme string            // and its scheme, so headers never go over plain HTTP to an HTTPS site
+	Headers      map[string]string // sent only to TargetHost
+	Resolve      map[string]string // host:port -> IP, like curl --resolve
+	Insecure     bool              // accept invalid certificates
+	UserAgent    string            // appended to the browser's own user agent
+	Tabs         int               // pages rendered in parallel (default 2)
 }
 
 // Browser is one running headless browser shared by a scan.
@@ -626,7 +627,14 @@ const rejectScript = `(() => {
 // through request interception, so they never reach third parties.
 func (b *Browser) injectHeaders(ctx context.Context, tab context.Context, t *chromedp.Target) error {
 	host := b.opts.TargetHost
-	patterns := []*fetch.RequestPattern{{URLPattern: "http://" + host + "/*"}, {URLPattern: "https://" + host + "/*"}}
+	schemes := []string{"http", "https"}
+	if b.opts.TargetScheme != "" {
+		schemes = []string{strings.ToLower(b.opts.TargetScheme)}
+	}
+	var patterns []*fetch.RequestPattern
+	for _, s := range schemes {
+		patterns = append(patterns, &fetch.RequestPattern{URLPattern: s + "://" + host + "/*"})
+	}
 	events := chromedp.Events(tab, fetch.RequestPaused)
 	if _, err := cdp.Call(ctx, t, fetch.Enable, fetch.EnableParams{Patterns: patterns}); err != nil {
 		return err
@@ -641,7 +649,7 @@ func (b *Browser) injectHeaders(ctx context.Context, tab context.Context, t *chr
 			for k, v := range ev.Request.Headers {
 				headers = append(headers, &fetch.HeaderEntry{Name: k, Value: fmt.Sprint(v)})
 			}
-			if perr == nil && strings.EqualFold(u.Host, host) {
+			if perr == nil && strings.EqualFold(u.Host, host) && slices.Contains(schemes, strings.ToLower(u.Scheme)) {
 				for k, v := range b.opts.Headers {
 					headers = slices.DeleteFunc(headers, func(h *fetch.HeaderEntry) bool { return strings.EqualFold(h.Name, k) })
 					headers = append(headers, &fetch.HeaderEntry{Name: k, Value: v})

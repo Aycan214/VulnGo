@@ -4,6 +4,23 @@ All notable changes to vulngo are listed here. Versions follow
 [Semantic Versioning](https://semver.org/); until 1.0, minor versions may
 change flags or report fields.
 
+## [v0.2.0] — unreleased
+
+### Security
+- Login headers (`-H`, typically a session cookie) now reach only the target's
+  own origin: before, a third-party link or a redirect to another site could
+  receive them. The browser no longer sends them over plain HTTP to an HTTPS
+  site.
+
+### Scanning behind a login
+- `-H @file` reads headers from a file and `VULNGO_HEADERS` from the
+  environment, so session cookies stay out of the command line and shell
+  history; vulngo warns when a credential is typed on the command line.
+
+### Changed
+- The module path is `github.com/Aycan214/vulngo`.
+- golang.org/x/text upgraded to v0.45.0.
+
 ## [v0.1.0] — first public release
 
 One command checks a site **and its source code** before launch and gives a
@@ -43,4 +60,5 @@ Launch Readiness Score (0–100) with a fix for every finding.
   Markdown, JUnit, readiness badge; quality gate (`--fail-on`), baselines,
   `.vulngo.yml` with accepted findings, GitHub step summary.
 
+[v0.2.0]: https://github.com/Aycan214/vulngo/releases/tag/v0.2.0
 [v0.1.0]: https://github.com/Aycan214/vulngo/releases/tag/v0.1.0

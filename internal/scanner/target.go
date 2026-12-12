@@ -304,7 +304,21 @@ func NewTarget(raw string, opts Options) (*Target, error) {
 		},
 	}
 
-	t.client = &http.Client{Transport: transport, Timeout: opts.Timeout}
+	t.client = &http.Client{
+		Transport: transport,
+		Timeout:   opts.Timeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 10 {
+				return errors.New("stopped after 10 redirects")
+			}
+			// Go keeps custom headers (and, between ports of one host, even
+			// Cookie) on a redirect: drop the user's when it leaves the target.
+			if !t.SameOrigin(req.URL) {
+				t.stripUserHeaders(req)
+			}
+			return nil
+		},
+	}
 	t.noRedirect = &http.Client{
 		Transport: transport,
 		Timeout:   opts.Timeout,
@@ -389,7 +403,11 @@ func (t *Target) Do(ctx context.Context, spec Request) (*Response, error) {
 	}
 	req.Header.Set("User-Agent", "vulngo/"+version.String()+" (launch preflight scanner)")
 	req.Header.Set("Accept", "text/html,application/json;q=0.9,*/*;q=0.8")
-	applyHeaders(req, t.opts.Headers)
+	// The user's headers (session cookies, tokens) go only to the target's
+	// own origin, never to third-party links, CDNs or other subdomains.
+	if t.SameOrigin(req.URL) {
+		applyHeaders(req, t.opts.Headers)
+	}
 	applyHeaders(req, spec.Header)
 
 	select {
@@ -462,6 +480,35 @@ func (t *Target) Fetch(ctx context.Context, rawURL string, maxBody int64) (*Resp
 		e.resp, e.err = t.Do(ctx, Request{URL: rawURL, MaxBody: maxBody})
 	})
 	return e.resp, e.err
+}
+
+// SameOrigin reports whether u has the target's scheme, host and port: only
+// such requests carry the user's -H headers.
+func (t *Target) SameOrigin(u *url.URL) bool {
+	if u == nil || !strings.EqualFold(u.Scheme, t.URL.Scheme) || !strings.EqualFold(u.Hostname(), t.URL.Hostname()) {
+		return false
+	}
+	return effectivePort(u) == effectivePort(t.URL)
+}
+
+func effectivePort(u *url.URL) string {
+	if p := u.Port(); p != "" {
+		return p
+	}
+	if strings.EqualFold(u.Scheme, "https") {
+		return "443"
+	}
+	return "80"
+}
+
+func (t *Target) stripUserHeaders(req *http.Request) {
+	for name := range t.opts.Headers {
+		if strings.EqualFold(name, "Host") {
+			req.Host = ""
+			continue
+		}
+		req.Header.Del(name)
+	}
 }
 
 func applyHeaders(req *http.Request, headers map[string]string) {
@@ -579,8 +626,22 @@ func (t *Target) Pages() []string {
 // Authorization or token header), i.e. the user scans behind a login.
 func (t *Target) Authenticated() bool {
 	for name := range t.opts.Headers {
-		n := strings.ToLower(name)
-		if n == "cookie" || n == "authorization" || strings.Contains(n, "token") || strings.Contains(n, "api-key") || strings.Contains(n, "session") {
+		if IsCredentialHeader(name) {
+			return true
+		}
+	}
+	return false
+}
+
+// IsCredentialHeader reports whether a header carries a login: a cookie, an
+// Authorization header, or a token, key, session or secret header.
+func IsCredentialHeader(name string) bool {
+	n := strings.ToLower(strings.TrimSpace(name))
+	if n == "cookie" || n == "authorization" || n == "proxy-authorization" {
+		return true
+	}
+	for _, w := range []string{"token", "api-key", "apikey", "session", "secret", "auth"} {
+		if strings.Contains(n, w) {
 			return true
 		}
 	}

@@ -41,24 +41,78 @@ const (
 	exitInterrupted = 130
 )
 
-type headerFlag map[string]string
+// headerFlag collects -H headers. "-H @file" reads one "Name: value" per line
+// from a file, and VULNGO_HEADERS does the same from the environment, so
+// session cookies and tokens stay out of the command line and shell history.
+type headerFlag struct {
+	values       map[string]string
+	inlineSecret string // a credential header typed on the command line
+}
 
-func (h headerFlag) String() string {
-	keys := make([]string, 0, len(h))
-	for k := range h {
+func (h *headerFlag) String() string {
+	if h == nil {
+		return ""
+	}
+	keys := make([]string, 0, len(h.values))
+	for k := range h.values {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
 	return strings.Join(keys, ", ")
 }
 
-func (h headerFlag) Set(value string) error {
-	k, v, ok := strings.Cut(value, ":")
-	if !ok || strings.TrimSpace(k) == "" {
-		return fmt.Errorf("invalid header %q: expected 'Name: value'", value)
+func (h *headerFlag) Set(value string) error {
+	if path, ok := strings.CutPrefix(value, "@"); ok {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return fmt.Errorf("header file: %w", err)
+		}
+		return h.addLines(string(data), "header file "+path, true)
 	}
-	h[strings.TrimSpace(k)] = strings.TrimSpace(v)
+	name, err := h.add(value, true)
+	if err != nil {
+		return fmt.Errorf("invalid -H header: expected 'Name: value'")
+	}
+	if scanner.IsCredentialHeader(name) && h.inlineSecret == "" {
+		h.inlineSecret = name
+	}
 	return nil
+}
+
+// addLines adds "Name: value" lines; blank lines and # comments are skipped.
+// Errors name the line, never its content, which may be a secret.
+func (h *headerFlag) addLines(text, source string, override bool) error {
+	for n, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if _, err := h.add(line, override); err != nil {
+			return fmt.Errorf("%s, line %d: expected 'Name: value'", source, n+1)
+		}
+	}
+	return nil
+}
+
+func (h *headerFlag) add(line string, override bool) (string, error) {
+	k, v, ok := strings.Cut(line, ":")
+	k = strings.TrimSpace(k)
+	if !ok || k == "" || strings.ContainsAny(k, " \t") {
+		return "", errors.New("invalid header")
+	}
+	if h.values == nil {
+		h.values = map[string]string{}
+	}
+	for existing := range h.values {
+		if strings.EqualFold(existing, k) {
+			if !override {
+				return k, nil
+			}
+			delete(h.values, existing)
+		}
+	}
+	h.values[k] = strings.TrimSpace(v)
+	return k, nil
 }
 
 // resolveFlag collects curl-style --resolve host:port:addr entries.
@@ -146,8 +200,8 @@ func run(args []string) int {
 	fs := flag.NewFlagSet("vulngo", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
 	target := fs.String("u", "", "Target URL to scan, e.g. https://staging.example.com")
-	headers := headerFlag{}
-	fs.Var(headers, "H", "Header sent with every request, 'Name: value' (repeatable; e.g. auth cookie to scan behind login)")
+	headers := &headerFlag{}
+	fs.Var(headers, "H", "Header sent to the target site only, 'Name: value' or @file with one per line (repeatable; e.g. the session cookie to scan behind login; VULNGO_HEADERS works too)")
 	resolve := resolveFlag{}
 	fs.Var(resolve, "resolve", "Pin host:port to an IP, like curl (repeatable): scan a new server under its real domain before switching DNS")
 	timeout := fs.Duration("t", 10*time.Second, "Per-request timeout")
@@ -199,6 +253,16 @@ func run(args []string) int {
 		return exitError
 	}
 	positional = append(positional, fs.Args()...)
+	// Headers from the environment fill in what -H did not set.
+	if env := os.Getenv("VULNGO_HEADERS"); strings.TrimSpace(env) != "" {
+		if err := headers.addLines(env, "VULNGO_HEADERS", false); err != nil {
+			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			return exitError
+		}
+	}
+	if headers.inlineSecret != "" {
+		fmt.Fprintf(os.Stderr, "Note: the %s header is on the command line, so it is saved in your shell history. Pass it with -H @file or the VULNGO_HEADERS environment variable instead.\n", headers.inlineSecret)
+	}
 
 	if *showVersion {
 		fmt.Printf("vulngo %s (by Larch Studios)\n", version.String())
@@ -316,7 +380,7 @@ func run(args []string) int {
 	}
 	opts := scanner.Options{
 		Timeout:      *timeout,
-		Headers:      headers,
+		Headers:      headers.values,
 		Insecure:     *insecure,
 		Concurrency:  *concurrency,
 		Resolve:      resolve,

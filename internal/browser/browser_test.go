@@ -7,6 +7,7 @@ import (
 	"net/http/httptest"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 )
@@ -55,7 +56,7 @@ func TestRender(t *testing.T) {
 	defer srv.Close()
 	host := strings.TrimPrefix(srv.URL, "http://")
 
-	b := startBrowser(t, Options{TargetHost: host, Headers: map[string]string{"Authorization": "Bearer test-token"}, UserAgent: "vulngo/test"})
+	b := startBrowser(t, Options{TargetHost: host, TargetScheme: "http", Headers: map[string]string{"Authorization": "Bearer test-token"}, UserAgent: "vulngo/test"})
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	p, err := b.Render(ctx, srv.URL+"/", RenderOptions{})
@@ -117,5 +118,44 @@ func TestHelpers(t *testing.T) {
 func TestMergedLength(t *testing.T) {
 	if got := mergedLength([][2]int64{{10, 20}, {0, 5}, {15, 30}, {40, 50}, {42, 45}}); got != 35 {
 		t.Errorf("mergedLength = %d, want 35", got)
+	}
+}
+
+// The page's requests to other origins (an image on a CDN, an API on another
+// port) must not carry the user's headers.
+func TestRenderKeepsHeadersOnTarget(t *testing.T) {
+	var mu sync.Mutex
+	var leaked []string
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		defer mu.Unlock()
+		if v := r.Header.Get("Authorization"); v != "" {
+			leaked = append(leaked, r.URL.Path+"="+v)
+		}
+	}))
+	defer other.Close()
+	var gotAuth []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		gotAuth = append(gotAuth, r.URL.Path+"="+r.Header.Get("Authorization"))
+		mu.Unlock()
+		w.Header().Set("Content-Type", "text/html")
+		fmt.Fprintf(w, `<!doctype html><html><body><img src="%[1]s/pixel.png"><script>fetch("%[1]s/api", {mode: "no-cors"})</script></body></html>`, other.URL)
+	}))
+	defer srv.Close()
+
+	b := startBrowser(t, Options{TargetHost: strings.TrimPrefix(srv.URL, "http://"), TargetScheme: "http", Headers: map[string]string{"Authorization": "Bearer test-token"}, UserAgent: "vulngo/test"})
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	if _, err := b.Render(ctx, srv.URL+"/", RenderOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if !slices.Contains(gotAuth, "/=Bearer test-token") {
+		t.Errorf("auth header must reach the target: %v", gotAuth)
+	}
+	if len(leaked) > 0 {
+		t.Errorf("another origin received the user's header: %v", leaked)
 	}
 }

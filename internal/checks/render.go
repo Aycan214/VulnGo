@@ -35,13 +35,14 @@ func browserFor(t *scanner.Target) browserState {
 			return browserState{reason: "browser mode is off (--browser off); drop the flag to run these checks"}, nil
 		}
 		b, err := browser.Start(browser.Options{
-			ExecPath:   t.BrowserPath(),
-			TargetHost: t.URL.Host,
-			Headers:    t.Headers(),
-			Resolve:    t.ResolveMap(),
-			Insecure:   t.Insecure(),
-			UserAgent:  "vulngo/" + version.String() + " (launch preflight scanner)",
-			Tabs:       scanner.BrowserTabs,
+			ExecPath:     t.BrowserPath(),
+			TargetHost:   t.URL.Host,
+			TargetScheme: t.URL.Scheme,
+			Headers:      t.Headers(),
+			Resolve:      t.ResolveMap(),
+			Insecure:     t.Insecure(),
+			UserAgent:    "vulngo/" + version.String() + " (launch preflight scanner)",
+			Tabs:         scanner.BrowserTabs,
 		})
 		if err != nil {
 			reason := "the browser did not start: " + strings.TrimPrefix(err.Error(), browser.ErrStartFailed.Error()+" ") +
