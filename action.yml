@@ -1,5 +1,5 @@
 name: vulngo Launch Preflight
-description: Scan a site and its code before launch. Security, privacy, SEO, accessibility and performance in one score, as a PR comment and line annotations.
+description: 'Scan a site and its code before launch. Security, privacy, SEO, accessibility and performance in one score, as a PR comment and line annotations.'
 author: Larch Studios
 branding:
   icon: shield
@@ -7,45 +7,45 @@ branding:
 
 inputs:
   url:
-    description: Site to scan, e.g. a staging or preview URL. Leave empty to scan only the code.
+    description: 'Site to scan, e.g. a staging or preview URL. Leave empty to scan only the code.'
     default: ""
   repo:
-    description: Folder of the checkout to scan as code. "auto" scans the checkout when there is one; "" scans only the site.
+    description: 'Folder of the checkout to scan as code. "auto" scans the checkout when there is one; "" scans only the site.'
     default: auto
   fail-on:
-    description: Fail the job when a finding at this severity or above exists (critical, high, medium, low, info), or "none".
+    description: 'Fail the job when a finding at this severity or above exists (critical, high, medium, low, info), or "none".'
     default: high
   args:
-    description: Extra vulngo arguments, e.g. "--max-pages 50 --auth-state auth.json". Split on spaces.
+    description: 'Extra vulngo arguments, e.g. "--max-pages 50 --auth-state auth.json". Split on spaces.'
     default: ""
   version:
-    description: vulngo release to use, e.g. v0.2.0. Defaults to the version of this action, or the latest release.
+    description: 'vulngo release to use, e.g. v0.2.0. Defaults to the version of this action, or the latest release.'
     default: ""
   comment:
-    description: Post the result as a pull request comment, updated on every run. Needs `pull-requests: write`.
+    description: 'Post the result as a pull request comment, updated on every run. Needs `pull-requests: write`.'
     default: "true"
   upload-sarif:
-    description: Send the findings to GitHub code scanning so they show on the changed lines. Needs `security-events: write`.
+    description: 'Send the findings to GitHub code scanning so they show on the changed lines. Needs `security-events: write`.'
     default: "true"
   token:
-    description: Token for the pull request comment and the release download.
+    description: 'Token for the pull request comment and the release download.'
     default: ${{ github.token }}
   binary:
-    description: Path to a vulngo binary to use instead of a release (for testing vulngo itself).
+    description: 'Path to a vulngo binary to use instead of a release (for testing vulngo itself).'
     default: ""
 
 outputs:
   score:
-    description: Launch Readiness Score (0-100).
+    description: 'Launch Readiness Score (0-100).'
     value: ${{ steps.scan.outputs.score }}
   verdict:
-    description: ready, needs-work or not-ready.
+    description: 'ready, needs-work or not-ready.'
     value: ${{ steps.scan.outputs.verdict }}
   exit-code:
-    description: vulngo's exit code (0 ok, 1 the fail-on gate failed, 2 error).
+    description: 'vulngo''s exit code (0 ok, 1 the fail-on gate failed, 2 error).'
     value: ${{ steps.scan.outputs.exit-code }}
   report-dir:
-    description: Folder with vulngo-report.json, .md and .sarif.
+    description: 'Folder with vulngo-report.json, .md and .sarif.'
     value: ${{ steps.scan.outputs.report-dir }}
 
 runs:
