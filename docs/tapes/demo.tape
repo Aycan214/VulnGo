@@ -16,7 +16,7 @@ Hide
 # Colors on even if the recording shell inherits NO_COLOR.
 Type 'Remove-Item Env:NO_COLOR -ErrorAction SilentlyContinue'
 Enter
-Type '$demo = Start-Process -FilePath ".\vulngo-demo-app.exe" -ArgumentList "-addr 127.0.0.1:8099" -WindowStyle Hidden -PassThru'
+Type '$app = "$env:TEMP\vulngo-demo-app.exe"; go build -o $app ./examples/vulnerable-app; $demo = Start-Process -FilePath $app -ArgumentList "-addr 127.0.0.1:8099" -WindowStyle Hidden -PassThru'
 Enter
 Type 'Remove-Item -Recurse -Force .\demo-shop -ErrorAction SilentlyContinue; go run ./examples/vulnerable-repo -out demo-shop *> $null; Clear-Host'
 Enter
@@ -34,6 +34,6 @@ ScrollUp 36
 Sleep 5s
 
 Hide
-Type 'Stop-Process -Id $demo.Id -Force; Remove-Item -Recurse -Force .\demo-shop -ErrorAction SilentlyContinue'
+Type 'Stop-Process -Id $demo.Id -Force; Start-Sleep -Milliseconds 300; Remove-Item -Force $app, .\demo-shop -Recurse -ErrorAction SilentlyContinue'
 Enter
 Sleep 500ms
