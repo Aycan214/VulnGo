@@ -129,6 +129,8 @@ for part in $PARTS; do
 		fi
 		URL=http://127.0.0.1:3000
 		timed vulngo-site sh -c "'$VULNGO' $URL --no-tui --output-format json --output-file - >'$R/web/vulngo-site.json' 2>/dev/null || true"
+		# the whole launch check: site and code in one run
+		timed vulngo-full sh -c "'$VULNGO' $URL --repo '$T/juice-shop' --no-tui --output-format json --output-file - >'$R/vulngo-full.json' 2>/dev/null || true"
 		for run in 1 2 3; do
 			timed "lighthouse-$run" sh -c "'$LIGHTHOUSE' $URL/ --quiet --only-categories=performance,accessibility,seo,best-practices --form-factor=mobile --throttling-method=devtools --output=json --output-path='$R/web/lighthouse-$run.json' --chrome-flags='--headless=new' >/dev/null 2>&1 || true"
 		done

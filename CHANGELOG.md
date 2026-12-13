@@ -9,7 +9,8 @@ change flags or report fields.
 ### Benchmarks
 - `benchmarks/` compares vulngo with gitleaks, osv-scanner, Trivy, Semgrep,
   Lighthouse and OWASP ZAP on OWASP Juice Shop, Umami, Leaky Repo and a
-  planted-secrets test set; `benchmarks/run.sh` reproduces every number. The fixes below came
+  planted-secrets test set; `benchmarks/run.sh` reproduces every number and
+  `scorecard.py` draws the README's scorecard. The fixes below came
   from the first run.
 
 ### Code checks
