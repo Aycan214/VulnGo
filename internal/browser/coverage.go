@@ -43,10 +43,11 @@ func startCoverage(ctx context.Context, t *chromedp.Target) error {
 // scripts and styles (no separate file) are left out.
 func takeCoverage(ctx context.Context, pageURL string, sheets map[cdp.StyleSheetID]sheetInfo) []FileCoverage {
 	var out []FileCoverage
+	pageURL, _, _ = strings.Cut(pageURL, "#") // inline code reports the page without its hash route
 	_, _ = chromedp.Run(ctx, chromedp.Action[chromedp.Void](func(ctx context.Context, t *chromedp.Target) (chromedp.Void, error) {
 		if res, err := cdp.Call(ctx, t, profiler.TakePreciseCoverage, cdp.Empty{}); err == nil {
 			for _, s := range res.Result {
-				if !strings.HasPrefix(s.URL, "http") || s.URL == pageURL {
+				if u, _, _ := strings.Cut(s.URL, "#"); !strings.HasPrefix(s.URL, "http") || u == pageURL {
 					continue
 				}
 				var total int64
@@ -65,17 +66,21 @@ func takeCoverage(ctx context.Context, pageURL string, sheets map[cdp.StyleSheet
 			}
 		}
 		if res, err := cdp.Call(ctx, t, css.StopRuleUsageTracking, cdp.Empty{}); err == nil {
-			unused := map[cdp.StyleSheetID]float64{}
+			// Chrome lists the rules that matched; the rest of the sheet is
+			// unused (DevTools and Puppeteer count it the same way).
+			used := map[cdp.StyleSheetID][][2]int64{}
 			for _, u := range res.RuleUsage {
-				if !u.Used {
-					unused[u.StyleSheetID] += u.EndOffset - u.StartOffset
+				if u.Used {
+					used[u.StyleSheetID] = append(used[u.StyleSheetID], [2]int64{int64(u.StartOffset), int64(u.EndOffset)})
 				}
 			}
 			for id, info := range sheets {
-				if !strings.HasPrefix(info.url, "http") || info.url == pageURL || info.length <= 0 {
+				u, _, _ := strings.Cut(info.url, "#")
+				if !strings.HasPrefix(info.url, "http") || u == pageURL || info.length <= 0 {
 					continue
 				}
-				out = append(out, FileCoverage{URL: info.url, Type: "css", Total: int64(info.length), Unused: int64(min(unused[id], info.length))})
+				total := int64(info.length)
+				out = append(out, FileCoverage{URL: info.url, Type: "css", Total: total, Unused: max(total-mergedLength(used[id]), 0)})
 			}
 		}
 		return chromedp.Void{}, nil

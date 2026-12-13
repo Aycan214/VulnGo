@@ -14,7 +14,7 @@
   },
   "cors": {
    "name": "CORS politikası",
-   "description": "Access-Control-Allow-Origin'de origin yansıtma, null origin ve sonek eşleşmesi atlatmaları"
+   "description": "Access-Control-Allow-Origin'de origin yansıtma, null origin ve sonek eşleşmesi atlatmaları, herhangi bir sitenin okuyabildiği yanıtlar (*)"
   },
   "disclosure": {
    "name": "Bilgi sızdırma",

@@ -260,6 +260,20 @@ type Vitals struct {
 	FCP time.Duration // First Contentful Paint
 	TBT time.Duration // Total Blocking Time (lab stand-in for INP)
 	CLS float64       // Cumulative Layout Shift
+	// LCPElement describes the LCP element (<img src="...">, h1 "text").
+	LCPElement string
+	// LCPURL is the image or video the LCP element shows, if any.
+	LCPURL string
+	// LCPPhases split LCP like Lighthouse: time to first byte, the wait
+	// before the LCP resource starts loading, its download, the render
+	// after it. Zero when the browser gave no timing.
+	LCPPhases [4]time.Duration
+	// LCPHighPriority: the element has fetchpriority="high"; LCPLazy: it
+	// has loading="lazy".
+	LCPHighPriority, LCPLazy bool
+	// LCPDiscovered is how the browser found the LCP resource: "parser"
+	// (in the HTML), "preload", "script" (only after JavaScript ran) or "".
+	LCPDiscovered string
 }
 
 // Cookie is a cookie present after the page loaded, before any interaction.
@@ -281,6 +295,9 @@ type Request struct {
 	SameSite bool
 	Bytes    int64 // transferred size
 	MimeType string
+	// Initiator is what started the request: "parser" (the HTML), "script",
+	// "preload", "other".
+	Initiator string
 }
 
 // ContrastIssue is text whose contrast is below WCAG AA.
@@ -495,30 +512,37 @@ func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (
 		return nil, fmt.Errorf("browser: read page: %w", err)
 	}
 	var out struct {
-		URL      string          `json:"url"`
-		Title    string          `json:"title"`
-		HTML     string          `json:"html"`
-		LCP      float64         `json:"lcp"`
-		FCP      float64         `json:"fcp"`
-		CLS      float64         `json:"cls"`
-		TBT      float64         `json:"tbt"`
-		Contrast []ContrastIssue `json:"contrast"`
-		Checked  int             `json:"checked"`
-		Failing  int             `json:"failing"`
-		Viewport int             `json:"viewport"`
-		Visual   float64         `json:"visualWidth"`
-		Scroll   int             `json:"scrollWidth"`
-		Wide     []string        `json:"wide"`
-		Targets  int             `json:"targets"`
-		Small    []string        `json:"smallTargets"`
-		SmallN   int             `json:"smallTargetCount"`
-		Chars    int             `json:"textChars"`
-		SmallTxt int             `json:"smallChars"`
-		Popup    string          `json:"interstitial"`
-		Images   []Image         `json:"images"`
-		Fonts    []string        `json:"blockingFonts"`
-		DPR      float64         `json:"dpr"`
-		Storage  []StorageItem   `json:"storage"`
+		URL      string  `json:"url"`
+		Title    string  `json:"title"`
+		HTML     string  `json:"html"`
+		LCP      float64 `json:"lcp"`
+		FCP      float64 `json:"fcp"`
+		CLS      float64 `json:"cls"`
+		TBT      float64 `json:"tbt"`
+		LCPEl    string  `json:"lcpEl"`
+		LCPURL   string  `json:"lcpUrl"`
+		LCPParts *struct {
+			TTFB, LoadDelay, LoadTime, RenderDelay float64
+		} `json:"lcpParts"`
+		LCPPriority string          `json:"lcpPriority"`
+		LCPLazy     bool            `json:"lcpLazy"`
+		Contrast    []ContrastIssue `json:"contrast"`
+		Checked     int             `json:"checked"`
+		Failing     int             `json:"failing"`
+		Viewport    int             `json:"viewport"`
+		Visual      float64         `json:"visualWidth"`
+		Scroll      int             `json:"scrollWidth"`
+		Wide        []string        `json:"wide"`
+		Targets     int             `json:"targets"`
+		Small       []string        `json:"smallTargets"`
+		SmallN      int             `json:"smallTargetCount"`
+		Chars       int             `json:"textChars"`
+		SmallTxt    int             `json:"smallChars"`
+		Popup       string          `json:"interstitial"`
+		Images      []Image         `json:"images"`
+		Fonts       []string        `json:"blockingFonts"`
+		DPR         float64         `json:"dpr"`
+		Storage     []StorageItem   `json:"storage"`
 	}
 	if err := json.Unmarshal([]byte(raw), &out); err != nil {
 		return nil, fmt.Errorf("browser: decode page data: %w", err)
@@ -528,6 +552,7 @@ func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (
 		Vitals: Vitals{
 			LCP: time.Duration(out.LCP * float64(time.Millisecond)), FCP: time.Duration(out.FCP * float64(time.Millisecond)),
 			TBT: time.Duration(out.TBT * float64(time.Millisecond)), CLS: out.CLS,
+			LCPElement: out.LCPEl, LCPURL: out.LCPURL, LCPHighPriority: out.LCPPriority == "high", LCPLazy: out.LCPLazy,
 		},
 		Contrast: out.Contrast, ContrastChecked: out.Checked, ContrastFailing: out.Failing,
 		Viewport: out.Viewport, ScrollWidth: out.Scroll, WideElements: out.Wide, TapTargets: out.Targets,
@@ -535,6 +560,18 @@ func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (
 		Interstitial: out.Popup, Images: out.Images, BlockingFonts: out.Fonts, DPR: out.DPR, Storage: out.Storage, ScriptCPU: scriptCPU,
 	}
 	col.fill(p)
+	if out.LCPParts != nil {
+		ms := func(v float64) time.Duration { return time.Duration(v * float64(time.Millisecond)) }
+		p.Vitals.LCPPhases = [4]time.Duration{ms(out.LCPParts.TTFB), ms(out.LCPParts.LoadDelay), ms(out.LCPParts.LoadTime), ms(out.LCPParts.RenderDelay)}
+	}
+	if p.Vitals.LCPURL != "" {
+		for _, r := range p.Requests {
+			if r.URL == p.Vitals.LCPURL {
+				p.Vitals.LCPDiscovered = r.Initiator
+				break
+			}
+		}
+	}
 	p.Desktop = ro.Desktop
 	if ro.Screenshot {
 		// The first screen, scaled down to keep the HTML report small.
@@ -735,6 +772,9 @@ func (c *collector) on(ev any) {
 			c.order = append(c.order, e.RequestID)
 		}
 		r := &Request{URL: e.Request.URL, Type: string(e.Type), Method: e.Request.Method}
+		if e.Initiator != nil {
+			r.Initiator = string(e.Initiator.Type)
+		}
 		if u, err := url.Parse(e.Request.URL); err == nil {
 			r.SameSite = siteOf(u.Hostname()) == c.site
 		}

@@ -308,6 +308,9 @@ func vitalsFindings(t *scanner.Target, runs []vitalsRun) []scanner.Finding {
 	}
 	metric(ruleLCP, func(r vitalsRun) float64 { return r.page.Vitals.LCP.Seconds() }, 2.5, 4,
 		func(v float64) string { return fmt.Sprintf("LCP %.1f s", v) }, "(good: under 2.5 s, poor: over 4 s)")
+	if n := len(findings); n > 1 && findings[n-1].RuleID == ruleLCP.ID {
+		findings[n-1].Evidence += lcpAttribution(runs)
+	}
 	metric(ruleCLS, func(r vitalsRun) float64 { return r.page.Vitals.CLS }, 0.1, 0.25,
 		func(v float64) string { return fmt.Sprintf("CLS %.2f", v) }, "(good: under 0.1, poor: over 0.25)")
 	metric(ruleTBT, func(r vitalsRun) float64 { return float64(r.page.Vitals.TBT.Milliseconds()) }, 200, 600,
@@ -322,6 +325,71 @@ func vitalsFindings(t *scanner.Target, runs []vitalsRun) []scanner.Finding {
 }
 
 func seconds(d time.Duration) string { return fmt.Sprintf("%.1f s", d.Seconds()) }
+
+// lcpAttribution explains the slowest phone LCP like Lighthouse's LCP
+// breakdown: the element, where the time went, and the fix for the largest
+// phase. Empty when the browser gave no attribution.
+func lcpAttribution(runs []vitalsRun) string {
+	var worst *vitalsRun
+	for i := range runs {
+		r := &runs[i]
+		if !r.desktop && r.page.Vitals.LCPElement != "" && (worst == nil || r.page.Vitals.LCP > worst.page.Vitals.LCP) {
+			worst = r
+		}
+	}
+	if worst == nil {
+		return ""
+	}
+	v := worst.page.Vitals
+	background := v.LCPURL != "" && !strings.HasPrefix(v.LCPElement, "<img") && !strings.HasPrefix(v.LCPElement, "<video")
+	out := fmt.Sprintf(". On %s the LCP element is %s", worst.label(), v.LCPElement)
+	if background {
+		out += " with the background image " + shortURL(v.LCPURL)
+	}
+	ph := v.LCPPhases
+	if ph == [4]time.Duration{} {
+		return out
+	}
+	names := [4]string{"server response", "wait before the resource loads", "resource download", "render after loading"}
+	parts := []string{}
+	big := 0
+	for i, d := range ph {
+		if i > 0 && i < 3 && v.LCPURL == "" {
+			continue // text: no resource to load
+		}
+		parts = append(parts, fmt.Sprintf("%s %s", names[i], seconds(d)))
+		if d > ph[big] {
+			big = i
+		}
+	}
+	out += " (" + strings.Join(parts, ", ") + "). "
+	switch big {
+	case 0:
+		out += "Most of it is the server's response: cache the HTML or serve it from a CDN."
+	case 1:
+		switch {
+		case background:
+			out += `The image is a CSS background, which the browser requests only after the CSS and the element exist: show it with <img fetchpriority="high"> or preload it (<link rel="preload" as="image" fetchpriority="high">).`
+		case v.LCPLazy:
+			out += `The image waits because it has loading="lazy": remove it from the main image.`
+		case v.LCPDiscovered == "script":
+			out += `The browser finds the image only after JavaScript runs: put it in the HTML (server rendering) or add <link rel="preload" as="image">.`
+		case !v.LCPHighPriority:
+			out += `The image starts loading late: add fetchpriority="high" to it and load fewer files before it.`
+		default:
+			out += "The image starts loading late: fewer or smaller files before it help."
+		}
+	case 2:
+		out += "The image file is heavy: serve it at the displayed size as WebP or AVIF."
+	case 3:
+		if v.LCPURL == "" {
+			out += "The text is drawn late: render-blocking CSS and JavaScript, web fonts or client-side rendering hold it back; render it on the server."
+		} else {
+			out += "The image is loaded but drawn late: render-blocking CSS and JavaScript or client-side rendering hold it back."
+		}
+	}
+	return strings.TrimSpace(out)
+}
 
 // --- Colour contrast -------------------------------------------------------
 

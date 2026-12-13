@@ -44,6 +44,11 @@
    "title": "Kullanıcı verisi içeren veritabanı dökümü commit edilmiş",
    "description": "Depoda, şifre veya e-posta sütunu olan bir tablonun satırlarını içeren bir SQL dökümü var. Koda erişen herkes kullanıcılarınızın verisine ve çevrimdışı kırılabilecek şifre hash'lerine sahip olur; KVKK/GDPR açısından bu bir kişisel veri ihlalidir.",
    "remediation": "Dökümü git'ten ve geçmişten (git filter-repo) kaldırın, yedekleri depo dışında şifreli bir depolamada tutun; geliştirme için şema migration'ları ve sahte seed verisi kullanın."
+  },
+  "cors.any-origin": {
+   "title": "Yanıtları herhangi bir site okuyabilir (CORS *)",
+   "description": "Yanıtlarda Access-Control-Allow-Origin: * var; herhangi bir sitedeki script bunları okuyabilir. Tarayıcılar * ile asla çerez göndermez, bu yüzden herkese açık sayfa ve API'ler için sorun değildir; yalnızca isteğin nereden geldiğine göre korunan verileri (ofis ağı, VPN, IP izin listesi) sızdırır.",
+   "remediation": "Herkese açık içerik için *'ı koruyun. Çerezsiz ama özel veri sunan bir API için okuyabilecek origin'leri tek tek listeleyin (Express: `cors({ origin: ['https://app.example.com'] })`)."
   }
  }
 }

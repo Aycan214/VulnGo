@@ -21,6 +21,12 @@ var (
 		Description: "Any origin is allowed to read responses. Without credentials this is equivalent to `*`, which is fine for public data but risky if the API ever serves user-specific data.",
 		Remediation: "Restrict Access-Control-Allow-Origin to the origins that need it, or use `*` explicitly for truly public endpoints.",
 	}
+	ruleCORSAny = scanner.Rule{
+		ID: "cors.any-origin", Title: "Any website may read the responses (CORS *)", Severity: scanner.SeverityInfo,
+		CWE: "CWE-942", OWASP: owaspA05,
+		Description: "Responses carry Access-Control-Allow-Origin: *, so scripts on any website can read them. Browsers never send cookies with `*`, so this is fine for public pages and public APIs; it leaks data that is protected only by where the request comes from (an office network, a VPN, an IP allow-list).",
+		Remediation: "Keep `*` for public content. For an API that serves anything private without cookies, list the origins that may read it instead (Express: `cors({ origin: ['https://app.example.com'] })`).",
+	}
 )
 
 type corsCheck struct{}
@@ -31,10 +37,10 @@ func CORS() scanner.Check { return corsCheck{} }
 func (corsCheck) ID() string   { return "cors" }
 func (corsCheck) Name() string { return "CORS policy" }
 func (corsCheck) Description() string {
-	return "Origin reflection, null origin and suffix-match bypasses in Access-Control-Allow-Origin"
+	return "Origin reflection, null origin and suffix-match bypasses in Access-Control-Allow-Origin, and responses any site may read (*)"
 }
 func (corsCheck) Rules() []scanner.Rule {
-	return []scanner.Rule{ruleCORSCredentials, ruleCORSReflected}
+	return []scanner.Rule{ruleCORSCredentials, ruleCORSReflected, ruleCORSAny}
 }
 
 func (corsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -53,6 +59,7 @@ func (corsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding,
 	// rule and list the other accepted origins in the evidence.
 	type hit struct{ url, evidence, origin string }
 	var credHits, plainHits []hit
+	var anyHit *hit
 	var lastErr error
 	succeeded := 0
 	for _, p := range probes {
@@ -67,6 +74,9 @@ func (corsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding,
 		succeeded++
 		acao := strings.TrimSpace(resp.Header.Get("Access-Control-Allow-Origin"))
 		creds := strings.EqualFold(strings.TrimSpace(resp.Header.Get("Access-Control-Allow-Credentials")), "true")
+		if acao == "*" && anyHit == nil {
+			anyHit = &hit{resp.URL, "Access-Control-Allow-Origin: * on " + shortURL(resp.URL), ""}
+		}
 		if acao != p.origin {
 			continue
 		}
@@ -98,6 +108,9 @@ func (corsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding,
 			evidence += " (also accepted: " + strings.Join(others, ", ") + ")"
 		}
 		findings = append(findings, scanner.NewFinding(group.rule, group.hits[0].url, evidence, ""))
+	}
+	if anyHit != nil && len(credHits)+len(plainHits) == 0 {
+		findings = append(findings, scanner.NewFinding(ruleCORSAny, anyHit.url, anyHit.evidence, ""))
 	}
 	return findings, nil
 }

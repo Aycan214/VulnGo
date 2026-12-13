@@ -203,11 +203,30 @@
     } catch (e) { /* storage blocked */ }
   }
 
+  // LCP in phases (Lighthouse's LCP breakdown): server response, the wait
+  // before the resource starts loading, its download, and the render after.
+  let lcpParts = null;
+  try {
+    if (v.lcp > 0) {
+      const nav = performance.getEntriesByType('navigation')[0];
+      const ttfb = nav ? nav.responseStart : 0;
+      lcpParts = { ttfb, loadDelay: 0, loadTime: 0, renderDelay: Math.max(0, v.lcp - ttfb) };
+      const res = v.lcpUrl ? performance.getEntriesByName(v.lcpUrl).find((r) => r.entryType === 'resource') : null;
+      if (res) {
+        const start = res.requestStart || res.startTime;
+        lcpParts.loadDelay = Math.max(0, start - ttfb);
+        lcpParts.loadTime = Math.max(0, res.responseEnd - start);
+        lcpParts.renderDelay = Math.max(0, v.lcp - res.responseEnd);
+      }
+    }
+  } catch (e) { /* timing blocked */ }
+
   const html = document.documentElement ? document.documentElement.outerHTML : '';
   return JSON.stringify({
     url: location.href,
     title: document.title,
     lcp: v.lcp, fcp: v.fcp, cls: v.cls, tbt,
+    lcpEl: v.lcpEl || '', lcpUrl: v.lcpUrl || '', lcpParts, lcpPriority: v.lcpPriority || '', lcpLazy: !!v.lcpLazy,
     contrast: issues, checked, failing,
     viewport: vw, visualWidth: window.visualViewport ? window.visualViewport.width : vw, scrollWidth, wide: wide.map((w) => w.desc),
     targets: targets.length, smallTargets: smallTargets.slice(0, 25), smallTargetCount: smallTargets.length,
