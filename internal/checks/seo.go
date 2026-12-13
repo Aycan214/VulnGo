@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/Aycan214/vulngo/internal/scanner"
@@ -85,6 +86,11 @@ var (
 		Description: "The site's routes are hash URLs like /#/pricing. Browsers never send the part after # to the server, and search engines treat every hash route as the home page, so these pages cannot rank or get their own link preview. Fine for an app behind a login; a problem for public pages.",
 		Remediation: "Switch the router to history mode: React Router createBrowserRouter/BrowserRouter instead of HashRouter, Vue Router createWebHistory() instead of createWebHashHistory(), Angular without useHash: true. Then let the server answer every route with the app: Nginx `try_files $uri /index.html`, Netlify `/* /index.html 200`, a Vercel rewrite, or your framework's fallback.",
 	}
+	ruleUncrawlableLinks = scanner.Rule{
+		ID: "seo.uncrawlable-links", Title: "Links search engines can't follow", Severity: scanner.SeverityLow,
+		Description: "Some links have no href, an empty one or a javascript: address and only work through a click handler. Search engines don't follow them, so the pages behind them are found late or not at all, and they don't open in a new tab or work without JavaScript.",
+		Remediation: "Give every link that navigates a real address (<a href=\"/pricing\">); in SPAs use the router's link component (Next.js <Link>, React Router <Link>, Angular routerLink), which renders one. Use a <button> for actions that don't navigate.",
+	}
 	ruleDuplicateDescription = scanner.Rule{
 		ID: "seo.duplicate-description", Title: "Several pages share the same meta description", Severity: scanner.SeverityInfo,
 		Description: "A description copied to every page gives search engines no page-specific snippet, so they generate one themselves.",
@@ -122,7 +128,7 @@ func (seoCheck) Description() string {
 func (seoCheck) Rules() []scanner.Rule {
 	return []scanner.Rule{ruleNoindex, ruleRobotsDisallowAll, ruleTitleMissing, ruleDescriptionMissing, ruleViewportMissing,
 		ruleLangMissing, ruleSitemapMissing, ruleRobotsMissing, ruleSocialPreview, ruleFaviconMissing, ruleSoft404, ruleDuplicateHost, ruleClientRendered,
-		ruleDuplicateTitle, ruleDuplicateDescription, ruleH1Missing, ruleCanonical, ruleSitemapInvalid, ruleHashRouting}
+		ruleDuplicateTitle, ruleDuplicateDescription, ruleH1Missing, ruleCanonical, ruleSitemapInvalid, ruleHashRouting, ruleUncrawlableLinks}
 }
 
 func (seoCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -141,6 +147,9 @@ func (seoCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, 
 	var findings []scanner.Finding
 	add := func(f scanner.Finding) { findings = append(findings, f) }
 
+	if pages, examples, n := uncrawlableLinks(s); n > 0 {
+		add(siteFinding(ruleUncrawlableLinks, t, pages, fmt.Sprintf("%d link(s) without a followable address on %s, e.g. %s", n, pageList(pages, len(s.visiblePages())), joinLimited(examples, 3)), ""))
+	}
 	if len(s.hashRoutes) > 0 {
 		var routes []string
 		for _, r := range s.hashRoutes {
@@ -474,3 +483,55 @@ func clientRendered(pageURL string, raw *page, s *site) (scanner.Finding, bool) 
 // appHostLabels mark logged-in applications, where client-side rendering is
 // normal and search engines don't matter.
 var appHostLabels = map[string]bool{"app": true, "dashboard": true, "admin": true, "portal": true, "console": true, "my": true, "panel": true, "account": true}
+
+// uncrawlableLinks counts links search engines can't follow, with
+// Lighthouse's crawlable-anchors exceptions: links with a role, a name,
+// mailto:, or an empty href and an id don't count; javascript:void(0) and an
+// empty href do. An <a> without href counts only when it looks clickable
+// (tabindex or aria-label), standing in for Lighthouse's click-listener test.
+func uncrawlableLinks(s *site) (pages, examples []string, n int) {
+	seen := map[string]bool{} // the same menu link on every page counts once
+	for _, sp := range s.visiblePages() {
+		count := 0
+		for _, a := range sp.page.anchors {
+			if strings.TrimSpace(a.attrs["role"]) != "" || strings.TrimSpace(a.attrs["name"]) != "" {
+				continue
+			}
+			href, has := a.attrs["href"]
+			href = strings.Join(strings.Fields(href), "")
+			lower := strings.ToLower(href)
+			switch {
+			case strings.HasPrefix(lower, "mailto:"):
+				continue
+			case has && href == "" && a.attrs["id"] != "":
+				continue
+			case has && href != "" && !jsVoidHref.MatchString(lower):
+				continue
+			case !has && a.attrs["tabindex"] == "" && a.attrs["aria-label"] == "":
+				continue // a placeholder, not a link
+			}
+			label := strings.Join(strings.Fields(stripTags(a.inner)), " ")
+			if label == "" {
+				label = a.attrs["aria-label"]
+			}
+			if label == "" {
+				label = "(no text)"
+			}
+			count++
+			if seen[label+"|"+href] {
+				continue
+			}
+			seen[label+"|"+href] = true
+			n++
+			if len(examples) < 5 {
+				examples = append(examples, strconv.Quote(truncateRunes(label, 40)))
+			}
+		}
+		if count > 0 {
+			pages = append(pages, sp.resp.URL)
+		}
+	}
+	return pages, examples, n
+}
+
+var jsVoidHref = regexp.MustCompile(`^javascript:void(?:\(|)0(?:\)|)`)

@@ -99,7 +99,8 @@ var (
 	sqlDumpPattern = regexp.MustCompile(`(?i)CREATE TABLE|INSERT INTO|-- MySQL dump|PostgreSQL database dump`)
 	privateKeyPEM  = regexp.MustCompile(`-----BEGIN (?:RSA |EC |DSA |OPENSSH )?PRIVATE KEY-----`)
 	htpasswdLine   = regexp.MustCompile(`(?m)^[^:\s]+:(?:\$apr1\$|\$2[aby]\$|\{SHA\}|\$[156]\$)`)
-	dirListPattern = regexp.MustCompile(`(?i)<title>\s*(?:Index of /|Directory listing for /)`)
+	dirListPattern = regexp.MustCompile(`(?i)<title>\s*(?:Index of /|Directory listing for /|listing directory /)`)
+	apiDocsUI      = regexp.MustCompile(`(?i)<title>\s*Swagger UI|swagger-ui-bundle|<redoc[\s>]|redoc\.standalone`)
 )
 
 type exposureProbe struct {
@@ -232,9 +233,17 @@ var exposureProbes = []exposureProbe{
 	{path: "/uploads/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
 	{path: "/backup/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
 	{path: "/files/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
+	{path: "/ftp/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
+	{path: "/logs/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
+	{path: "/downloads/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
+	{path: "/tmp/", rule: ruleDirListing, match: regexMatch(dirListPattern, false, "directory index page")},
 	{path: "/openapi.json", rule: ruleAPIDocs, match: containsMatch(`"openapi"`, true)},
 	{path: "/swagger.json", rule: ruleAPIDocs, match: containsMatch(`"swagger"`, true)},
 	{path: "/v3/api-docs", rule: ruleAPIDocs, match: containsMatch(`"openapi"`, true)},
+	{path: "/api-docs/", rule: ruleAPIDocs, match: regexMatch(apiDocsUI, false, "Swagger UI / Redoc page")},
+	{path: "/swagger/", rule: ruleAPIDocs, match: regexMatch(apiDocsUI, false, "Swagger UI / Redoc page")},
+	{path: "/swagger-ui.html", rule: ruleAPIDocs, match: regexMatch(apiDocsUI, false, "Swagger UI / Redoc page")},
+	{path: "/docs", rule: ruleAPIDocs, match: regexMatch(apiDocsUI, false, "Swagger UI / Redoc page")},
 
 	// Database admin tools.
 	{path: "/phpmyadmin/", rule: ruleAdminPanel, match: regexMatch(regexp.MustCompile(`(?i)<title>[^<]*phpMyAdmin`), false, "phpMyAdmin login page")},

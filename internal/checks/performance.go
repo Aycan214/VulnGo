@@ -210,6 +210,9 @@ func redirectChain(ctx context.Context, t *scanner.Target) []string {
 
 func shortURL(u string) string {
 	if p, err := url.Parse(u); err == nil && p.Path != "" {
+		if hashRoute(p.Fragment) {
+			return p.Path + "#" + p.Fragment // a hash-router page: /#/login
+		}
 		return p.Path
 	}
 	return u

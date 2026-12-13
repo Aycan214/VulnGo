@@ -428,9 +428,11 @@ func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (
 			}
 		}
 		if ro.Measure {
-			// Lighthouse's profiles: mobile = 4x slower CPU on slow 4G
-			// (150 ms RTT, 1.6 Mbps); desktop = full CPU, 40 ms RTT, 10 Mbps.
-			cond := network.Conditions{Latency: 150, DownloadThroughput: 1638.4 * 1024 / 8, UploadThroughput: 675 * 1024 / 8}
+			// Lighthouse's mobile profile as DevTools applies it (its
+			// throttling-method=devtools): slow 4G is 150 ms RTT x 3.75 =
+			// 562.5 ms request latency, 1.6 Mbps x 0.9 down, 750 kbps x 0.9
+			// up, and a 4x slower CPU. Desktop: full CPU, 40 ms, 10 Mbps.
+			cond := network.Conditions{Latency: 562.5, DownloadThroughput: 1.6 * 1024 * 0.9 * 1024 / 8, UploadThroughput: 750 * 0.9 * 1024 / 8}
 			if ro.Desktop {
 				cond = network.Conditions{Latency: 40, DownloadThroughput: 10240 * 1024 / 8, UploadThroughput: 10240 * 1024 / 8}
 			} else if _, err := cdp.Call(ctx, t, emulation.SetCPUThrottlingRate, emulation.SetCPUThrottlingRateParams{Rate: 4}); err != nil {

@@ -24,6 +24,11 @@
    "title": "Kimlik doğrulaması olmayan metrik uç noktası",
    "description": "Herkese açık uygulamada kimlik doğrulaması olmadan bir /metrics (Prometheus) rotası kayıtlı. Sürümleri, iç sunucu adlarını, belleği, rota başına istek sayılarını ve çoğu zaman iş rakamlarını gösterir; saldırganlara servisin ne zaman zorlandığını söyler.",
    "remediation": "Metrikleri yük dengeleyicinin yönlendirmediği ayrı bir iç portta veya yolda sunun ya da rotayı koruyun (basic auth, bir token, toplayıcı için IP izin listesi)."
+  },
+  "seo.uncrawlable-links": {
+   "title": "Arama motorlarının takip edemediği linkler",
+   "description": "Bazı linklerin href'i yok, boş ya da javascript: adresli; yalnızca bir tıklama işleyicisiyle çalışıyorlar. Arama motorları bunları takip etmez; arkalarındaki sayfalar geç bulunur ya da hiç bulunmaz, yeni sekmede açılmazlar ve JavaScript olmadan çalışmazlar.",
+   "remediation": "Gezinme yapan her linke gerçek bir adres verin (<a href=\"/fiyatlar\">); SPA'larda router'ın link bileşenini kullanın (Next.js <Link>, React Router <Link>, Angular routerLink), bu bileşen adresi kendisi yazar. Gezinme yapmayan işlemler için <button> kullanın."
   }
  }
 }

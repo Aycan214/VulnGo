@@ -57,7 +57,9 @@ func buildProfile(ctx context.Context, t *scanner.Target) siteProfile {
 		return siteProfile{}
 	}
 	personalPage := ""
-	for _, sp := range s.pages {
+	// Hash-router routes count too: a single-page app's login form often
+	// lives only at /#/login.
+	for _, sp := range s.visiblePages() {
 		for _, c := range sp.resp.Cookies {
 			if isSensitiveCookie(c.Name) {
 				return siteProfile{reason: "a session cookie " + strconv.Quote(c.Name)}
