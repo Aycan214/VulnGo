@@ -28,7 +28,10 @@ def load_rows(results):
     def read(path):
         return json.load(open(os.path.join(results, path), encoding="utf-8"))
 
-    code = read("code/score-juice.json")
+    # Semgrep with its wider rule packs, its best free setup, when it ran
+    wide = os.path.join(results, "code/score-juice-wide.json")
+    code = read("code/score-juice-wide.json") if os.path.exists(wide) else read("code/score-juice.json")
+    semgrep_label = "Semgrep (5 rule packs)" if os.path.exists(wide) else "Semgrep (p/default rules)"
     secrets = read("secrets/score.json")
     leaky = read("secrets/score-leaky.json")
     # the first, blind run on Leaky Repo, kept as a record next to this script
@@ -38,7 +41,7 @@ def load_rows(results):
     union = deps["vulngo"]["packages"] + len(overlap["osv-scanner, not vulngo"]) + len(
         [p for p in overlap["trivy, not vulngo"] if p not in overlap["osv-scanner, not vulngo"]])
     return [
-        ("OWASP Juice Shop: 22 vulnerabilities its authors marked in the code", "Semgrep (p/default rules)",
+        ("OWASP Juice Shop: 22 vulnerabilities its authors marked in the code", semgrep_label,
          fraction(code["vulngo"]["challenges_found"]), fraction(code["semgrep"]["challenges_found"])),
         ("Leaky Repo, an independent set: 42 files with real credentials"
          + f" (vulngo's first, blind run: {fraction(blind['vulngo']['files'])[0]})", "gitleaks",

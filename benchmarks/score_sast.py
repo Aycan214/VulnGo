@@ -25,7 +25,13 @@ def vulngo(path):
 
 
 def semgrep(path):
-    return [(r["path"].replace("\\", "/").lstrip("./"), r["start"]["line"]) for r in json.load(open(path, encoding="utf-8"))["results"]]
+    # Semgrep on Windows writes the system code page unless PYTHONUTF8=1.
+    raw = open(path, "rb").read()
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        text = raw.decode("cp1252", errors="replace")
+    return [(r["path"].replace("\\", "/").lstrip("./"), r["start"]["line"]) for r in json.loads(text)["results"]]
 
 
 def main():

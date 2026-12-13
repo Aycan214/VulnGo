@@ -20,6 +20,7 @@ TRIVY=${TRIVY:-trivy}
 SEMGREP=${SEMGREP:-semgrep}
 LIGHTHOUSE=${LIGHTHOUSE:-lighthouse}
 PYTHON=${PYTHON:-python3}
+export PYTHONUTF8=1 # Semgrep and the scorers write UTF-8 on Windows too
 
 JUICE_VERSION=20.5.0
 UMAMI_COMMIT=71b7be542490e6b7b342e4cf6873af592fbc1833
@@ -102,10 +103,15 @@ for part in $PARTS; do
 		CODE=sql,injection,xss,passwords,sessions,input,errors,routes,logging,pii,secrets,config
 		timed vulngo-code-juice sh -c "'$VULNGO' repo '$T/juice-shop' --only $CODE --offline --no-tui --output-format json --output-file - >'$R/code/vulngo-juice.json' 2>/dev/null || true"
 		timed semgrep-juice sh -c "cd '$T/juice-shop' && '$SEMGREP' scan --config p/default --metrics off --json --quiet -o '$R/code/semgrep-juice.json' . >/dev/null 2>&1 || true"
+		# Semgrep's wider registry packs for this stack, the strongest free setup.
+		WIDE="--config p/owasp-top-ten --config p/javascript --config p/typescript --config p/nodejsscan --config p/secrets"
+		timed semgrep-wide-juice sh -c "cd '$T/juice-shop' && '$SEMGREP' scan $WIDE --metrics off --json --quiet -o '$R/code/semgrep-juice-wide.json' . >/dev/null 2>&1 || true"
 		py "$HERE/score_sast.py" "$T/juice-sast-truth.txt" "$R/code/vulngo-juice.json" "$R/code/semgrep-juice.json" >"$R/code/score-juice.json"
-		cat "$R/code/score-juice.json"
+		py "$HERE/score_sast.py" "$T/juice-sast-truth.txt" "$R/code/vulngo-juice.json" "$R/code/semgrep-juice-wide.json" >"$R/code/score-juice-wide.json"
+		cat "$R/code/score-juice.json" "$R/code/score-juice-wide.json"
 		"$VULNGO" repo "$T/umami" --only $CODE --offline --no-tui --output-format json --output-file - >"$R/code/vulngo-umami.json" 2>/dev/null || true
 		(cd "$T/umami" && "$SEMGREP" scan --config p/default --metrics off --json --quiet -o "$R/code/semgrep-umami.json" . >/dev/null 2>&1 || true)
+		(cd "$T/umami" && "$SEMGREP" scan $WIDE --metrics off --json --quiet -o "$R/code/semgrep-umami-wide.json" . >/dev/null 2>&1 || true)
 		;;
 	iac)
 		say "infrastructure as code: vulngo vs Trivy config"
@@ -124,7 +130,7 @@ for part in $PARTS; do
 		URL=http://127.0.0.1:3000
 		timed vulngo-site sh -c "'$VULNGO' $URL --no-tui --output-format json --output-file - >'$R/web/vulngo-site.json' 2>/dev/null || true"
 		for run in 1 2 3; do
-			timed "lighthouse-$run" sh -c "'$LIGHTHOUSE' $URL/ --quiet --only-categories=performance,accessibility,seo --form-factor=mobile --throttling-method=devtools --output=json --output-path='$R/web/lighthouse-$run.json' --chrome-flags='--headless=new' >/dev/null 2>&1 || true"
+			timed "lighthouse-$run" sh -c "'$LIGHTHOUSE' $URL/ --quiet --only-categories=performance,accessibility,seo,best-practices --form-factor=mobile --throttling-method=devtools --output=json --output-path='$R/web/lighthouse-$run.json' --chrome-flags='--headless=new' >/dev/null 2>&1 || true"
 		done
 		chmod a+w "$R/web" 2>/dev/null || true # ZAP writes its report as its own user
 		timed zap-baseline sh -c "MSYS_NO_PATHCONV=1 docker run --rm --network bench -v '$(hostpath "$R/web"):/zap/wrk:rw' zaproxy/zap-stable zap-baseline.py -t http://juice:3000 -J zap.json -m 1 -I >'$R/web/zap.log' 2>&1 || true"

@@ -34,6 +34,8 @@ change flags or report fields.
   servers, FileZilla, DBeaver, `.s3cfg`, `.pypirc`, `wp-config.php` and the
   Rails master key. New `secrets.database-dump` for SQL dumps with rows of a
   table holding passwords or e-mail addresses.
+- Secrets: a password compared with a literal in code
+  (`req.body.password === '...'`) is reported.
 - Secrets: unquoted `key: value` settings in YAML, INI and dotfiles are read;
   a value copied into several files is reported in each; unencrypted PuTTY
   keys and Rails `secret_key_base` are recognised.
@@ -56,6 +58,16 @@ change flags or report fields.
   are checked; Swagger UI and Redoc pages count as public API docs.
 - A login form that exists only on a hash route (`/#/login`) makes missing
   headers medium, as a login form on a normal page does.
+- `vitals.lcp-slow` names the LCP element and splits LCP into server
+  response, the wait before its image loads, the download and the render
+  after it, like Lighthouse's LCP breakdown, with the fix for the largest
+  part (preload a CSS background, drop `loading="lazy"`, `fetchpriority`,
+  a lighter image, server rendering).
+- Unused CSS was always reported as 0 B: Chrome lists only the rules that
+  matched, so the rest of each sheet now counts as unused (as in DevTools).
+  Inline scripts and styles on hash-router pages no longer count as files.
+- New `cors.any-origin` (info): responses any website may read
+  (`Access-Control-Allow-Origin: *`).
 
 ## [v0.2.0] — 2026-12-12
 
