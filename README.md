@@ -44,8 +44,9 @@ Everything in each release is in the [changelog](./CHANGELOG.md).
 ## Benchmarks
 
 One vulngo run against the specialist tool for each job, on the same targets
-([OWASP Juice Shop](https://github.com/juice-shop/juice-shop) and the
-[Umami](https://github.com/umami-software/umami) codebase):
+([OWASP Juice Shop](https://github.com/juice-shop/juice-shop), the
+[Umami](https://github.com/umami-software/umami) codebase and
+[Leaky Repo](https://github.com/Plazmaz/leaky-repo)):
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark-dark.svg">
