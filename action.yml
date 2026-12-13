@@ -1,5 +1,5 @@
 name: vulngo Launch Preflight
-description: 'Scan a site and its code before launch. Security, privacy, SEO, accessibility and performance in one score, as a PR comment and line annotations.'
+description: 'Scan a site and its code before launch: security, privacy, SEO, accessibility and performance in one score.'
 author: Larch Studios
 branding:
   icon: shield
