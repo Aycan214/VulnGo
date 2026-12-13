@@ -23,13 +23,14 @@ func TestHashRouterRoutes(t *testing.T) {
 		t.Skipf("no browser installed: %v", err)
 	}
 	app := `<!doctype html><html lang="en"><head><title>Shop</title><meta name="viewport" content="width=device-width"></head><body>
-<nav><a href="#/">Home</a> <a href="#/about">About</a> <a href="#main">Skip</a> <a href="#/logout">Log out</a></nav><main id="main"></main>
+<nav><a href="#/">Home</a> <a href="#/about">About</a> <a href="#main">Skip</a> <a href="#/logout">Log out</a> <a href="#/login">Log in</a></nav><main id="main"></main>
 <script>
 const views = {
   "/": "<h1>Welcome</h1><p>Hello.</p>",
   "/about": "<h1>About us</h1><img src='/team.png'><a href='#/team'>Team</a>",
   "/team": "<h1>Team</h1><p>Our people.</p>",
   "/logout": "<h1>Bye</h1>",
+  "/login": "<h1>Log in</h1><form><label>Email <input type='email' name='email'></label><label>Password <input type='password' name='password'></label></form>",
 };
 function show() { document.querySelector("main").innerHTML = views[location.hash.slice(1) || "/"] || "<h1>Not found</h1>"; }
 addEventListener("hashchange", show); show();
@@ -50,7 +51,11 @@ addEventListener("hashchange", show); show();
 	if err != nil {
 		t.Fatal(err)
 	}
-	got := ruleIDs(runChecks(t, target, Accessibility(), SEO()))
+	got := ruleIDs(runChecks(t, target, Accessibility(), SEO(), Headers()))
+	// The login form exists only at /#/login, so missing headers are medium.
+	if f, ok := got["headers.csp-missing"]; !ok || f.Severity != scanner.SeverityMedium || !strings.Contains(f.Evidence, "/#/login") {
+		t.Errorf("a login form on a hash route makes the site sensitive: %v %s %q", ok, f.Severity, f.Evidence)
+	}
 	if f, ok := got["accessibility.img-alt-missing"]; !ok || !strings.Contains(f.Evidence+f.URL, "#/about") {
 		t.Errorf("the image on /#/about must be found: %v %+v", ok, f)
 	}

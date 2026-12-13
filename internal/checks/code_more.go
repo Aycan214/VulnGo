@@ -48,7 +48,7 @@ var (
 	nosqlReqField  = regexp.MustCompile(`[:,{]\s*req\.(?:body|query)(?:\.[\w$]+|\[\s*['"][\w$-]+['"]\s*\])\s*[,}\n]`)
 	nosqlPyCall    = regexp.MustCompile(`\.(?:find|find_one|update_one|update_many|delete_one|delete_many|count_documents|find_one_and_update)\(\s*\{[^}]{0,300}?request\.(?:json|get_json\(\))`)
 	weakURLCheck   = regexp.MustCompile(`(?i)\b(?:url|uri|href|redirect\w*|target\w*|next\w*|return_?to\w*|return_?url\w*|callback\w*|dest\w*|location)\s*\.\s*(?:includes|indexOf|startsWith|endsWith|contains)\s*\(`)
-	pathLiteralArg = regexp.MustCompile(`^[^\n]*?(?i:includes|indexOf|startsWith|endsWith|contains)\s*\(\s*['"` + "`" + `](?:/|//|:|\.|\?|#|https?:?/*)?['"` + "`" + `]\s*\)`)
+	pathLiteralArg = regexp.MustCompile(`^\s*['"` + "`" + `](?:/|//|:|\.|\?|#|https?:?/*)?['"` + "`" + `]\s*\)`)
 	allowWord      = regexp.MustCompile(`(?i)allow|trust|white|safe|valid|permit`)
 	serveIndexCall = regexp.MustCompile(`\bserveIndex\s*\(`)
 	nginxAutoindex = regexp.MustCompile(`(?m)^\s*autoindex\s+on\s*;`)
@@ -118,9 +118,7 @@ func weakURLHits(r *codebase.Repo) []codeHit {
 		if h.file.Test || h.file.Generated {
 			continue
 		}
-		// startsWith('/') and includes(':') check for a relative path, the
-		// safe pattern; only comparisons with an allowed address count.
-		if pathLiteralArg.MatchString(h.file.Code()[lineOffset(h.file, h.line):]) {
+		if !weakURLArgOnLine(h.file, h.line) {
 			continue
 		}
 		if allowWord.MatchString(window(h.file, h.line, 3)) {
@@ -183,7 +181,18 @@ func spoofableLimitHits(r *codebase.Repo) []codeHit {
 		if h.file.Test || h.file.Generated {
 			continue
 		}
-		if forwardedFor.MatchString(window(h.file, h.line, 3)) {
+		// Read the key function itself: from the keyGenerator up to the
+		// next one, at most 300 bytes.
+		code := h.file.Code()
+		start := lineOffset(h.file, h.line)
+		if loc := limiterKey.FindStringIndex(code[start:]); loc != nil {
+			start += loc[0]
+		}
+		end := min(start+300, len(code))
+		if next := limiterKey.FindStringIndex(code[start+1 : end]); next != nil {
+			end = start + 1 + next[0]
+		}
+		if forwardedFor.MatchString(code[start:end]) {
 			hits = append(hits, h)
 		}
 	}
@@ -287,4 +296,18 @@ func lineOffset(f *codebase.File, line int) int {
 		off += i + 1
 	}
 	return off
+}
+
+// weakURLArgOnLine reports whether a URL substring call on the line compares
+// with something other than a path literal. url.startsWith('/') and
+// url.includes(':') check for a relative path, the safe pattern; only
+// comparisons with an allowed address count.
+func weakURLArgOnLine(f *codebase.File, line int) bool {
+	text := f.LineText(line)
+	for _, loc := range weakURLCheck.FindAllStringIndex(text, -1) {
+		if !pathLiteralArg.MatchString(text[loc[1]:]) {
+			return true
+		}
+	}
+	return false
 }

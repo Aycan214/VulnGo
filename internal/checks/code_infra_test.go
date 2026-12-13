@@ -163,7 +163,7 @@ resource "aws_lb_listener" "redirect" {
   }
 }
 `,
-		"infra/variables.tf": "variable \"efs_encrypted\" {\n  type    = bool\n  default = true\n}\n",
+		"infra/variables.tf":     "variable \"efs_encrypted\" {\n  type    = bool\n  default = true\n}\n",
 		"infra/terraform.tfvars": "efs_encrypted = false\n",
 	})
 	got := byRule(runCode(t, dir, Infra()))

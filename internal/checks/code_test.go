@@ -177,6 +177,10 @@ func TestGenericSecretFilter(t *testing.T) {
 		{"DB_PASSWORD", "Xk9#mQ2$vL7pR4"}:                  true,
 		{"apiKey", "a8F3kL9mQ2xZ7wP1"}:                     true,
 		{"client_secret", "Ab12Cd34Ef56Gh78"}:              true,
+		{"password", "updateMyPassword"}:                   false, // an identifier
+		{"newPassword", "ResetPasswordForm"}:               false,
+		{"password", "test-password-123"}:                  false,
+		{"password", "not_for_prod_use"}:                   false,
 	}
 	for in, want := range cases {
 		if got := genericSecret(in[0], in[1]); got != want {
