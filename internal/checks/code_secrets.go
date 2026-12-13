@@ -72,6 +72,11 @@ var codeSecretPatterns = []secretPattern{
 	{"npm registry token", regexp.MustCompile(`:_authToken=([A-Za-z0-9_-]{20,})`), scanner.SeverityHigh},
 	{"Google service account key", regexp.MustCompile(`"private_key_id"\s*:\s*"[0-9a-f]{40}"`), scanner.SeverityCritical},
 	{"iyzico / PayTR secret", regexp.MustCompile(`(?i)(?:iyzi(?:co|pay)_?secret(?:_?key)?|paytr_?merchant_?(?:key|salt))["']?\s*[:=]\s*["']([A-Za-z0-9+/=]{16,})["']`), scanner.SeverityCritical},
+	{"Azure storage account key", regexp.MustCompile(`AccountKey=[A-Za-z0-9+/]{86}==`), scanner.SeverityCritical},
+	{"Twilio API key", regexp.MustCompile(`\bSK[0-9a-f]{32}\b`), scanner.SeverityHigh},
+	// Browser keys for Maps or Firebase are public by design, so a Google key
+	// in the code is only low: it must be restricted, not necessarily revoked.
+	{"Google API key", regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`), scanner.SeverityLow},
 }
 
 // secretHints are literal substrings a pattern can't match without; files
@@ -86,12 +91,13 @@ var secretHints = map[string][]string{
 	"Discord webhook URL": {"discord"}, "Mapbox secret token": {"sk.eyJ"}, "Hugging Face token": {"hf_"}, "Replicate API token": {"r8_"},
 	"Groq API key": {"gsk_"}, "xAI API key": {"xai-"}, "AWS secret access key": {"ecret"}, "npm registry token": {"_authToken="},
 	"Google service account key": {"private_key_id"}, "iyzico / PayTR secret": {"iyzi", "paytr", "IYZI", "PAYTR"},
+	"Azure storage account key": {"AccountKey="}, "Twilio API key": {"SK"}, "Google API key": {"AIza"},
 }
 
 var allSecretPatterns = append(slices.Clone(secretPatterns), codeSecretPatterns...)
 
 // fakeSecret recognises documentation and test values.
-var fakeSecret = regexp.MustCompile(`(?i)example|xxxx|0{8}|12345678|abcdefgh|dummy|fake|sample|placeholder|your[_-]|redacted|changeme|<[a-z_]+>|\$\{|\{\{`)
+var fakeSecret = regexp.MustCompile(`(?i)example|xxxx|0{8}|12345678|abcdefgh|dummy|fake|sample|placeholder|your[_-]|redacted|changeme|<[a-z_]+>|\$\{|\{\{|^test[_-]|not[_-]for[_-]prod`)
 
 // codeSecret is one secret found in a text.
 type codeSecret struct {
@@ -186,6 +192,9 @@ func envSecrets(text string) []string {
 
 var genericCredential = regexp.MustCompile(`(?i)\b([a-z0-9_.-]*(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?token|access[_-]?token|client[_-]?secret|bearer[_-]?token|secret[_-]?key|jwt[_-]?key)[a-z0-9_]*)["']?\s*(?:=|:|=>|:=)\s*["'` + "`" + `]([^"'` + "`" + `\s]{8,200})["'` + "`" + `]`)
 
+// codeIdentifier matches camelCase, PascalCase and snake_case names.
+var codeIdentifier = regexp.MustCompile(`^(?:[a-z]+(?:[A-Z][a-z]+)+|(?:[A-Z][a-z]+){2,}|[a-z]+(?:_[a-z]+)+)$`)
+
 var nonSecretValue = regexp.MustCompile(`(?i)^(?:https?://|/|\./|\$2[aby]?\$|\$argon2|\{|%|#|pk_(?:live|test)_|process\.env|env\(|os\.|getenv)`)
 
 // genericSecret decides whether a name = "value" assignment looks like a
@@ -227,8 +236,8 @@ func genericSecret(name, value string) bool {
 			classes++
 		}
 	}
-	if digit == 0 && other == 0 && len(value) < 16 {
-		return false // a word or identifier ("Password", "userSecret")
+	if digit == 0 && other == 0 && (len(value) < 16 || codeIdentifier.MatchString(value)) {
+		return false // a word or identifier ("Password", "userSecret", "updateMyPassword")
 	}
 	if strings.ContainsAny(value, ".") && digit == 0 && upper == 0 {
 		return false // a dotted identifier such as auth.password.reset
@@ -268,7 +277,7 @@ func treeSecrets(ctx context.Context, t *scanner.Target, r *codebase.Repo) []tre
 			if ctx.Err() != nil {
 				break
 			}
-			if f.Size > codebase.MaxFileSize || f.Lang == "" && !envFile.MatchString(f.Path) && !strings.HasSuffix(f.Path, ".md") && !strings.HasSuffix(f.Path, ".txt") {
+			if f.Size > codebase.MaxFileSize || f.Lang == "" && !envFile.MatchString(f.Path) && !credentialFile(f.Path) {
 				continue
 			}
 			text := f.Text()
@@ -535,4 +544,20 @@ func (historyCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 	}
 	findings = append(findings, scanner.NewFinding(ruleHistorySummary, ".", summary, ""))
 	return findings, ctx.Err()
+}
+
+// credentialFile reports whether a file the code checks don't read as code
+// can still hold credentials: notes and text, and files without an extension
+// or with a configuration one (deploy/aws-credentials, .netrc, app.conf).
+func credentialFile(p string) bool {
+	base := path.Base(p)
+	ext := strings.ToLower(path.Ext(base))
+	if ext == "" || strings.HasPrefix(base, ".") && strings.Count(base, ".") == 1 {
+		return true
+	}
+	switch ext {
+	case ".md", ".txt", ".cfg", ".conf", ".config", ".properties", ".pem", ".key", ".p8", ".credentials", ".pgpass", ".htpasswd":
+		return true
+	}
+	return false
 }

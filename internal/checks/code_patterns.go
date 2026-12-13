@@ -134,7 +134,8 @@ func (passwordsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Fin
 		return nil, err
 	}
 	var findings []scanner.Finding
-	findings = append(findings, hitFindings(rulePasswordWeakHash, findPatterns(r, weakHashPatterns), lineEvidence)...)
+	weak := append(findPatterns(r, weakHashPatterns), wrappedWeakHashHits(r)...)
+	findings = append(findings, hitFindings(rulePasswordWeakHash, weak, matchEvidence)...)
 	plain := findPatterns(r, plaintextPatterns)
 	if repoContains(r, []string{"php"}, hashedPasswordCast) {
 		plain = dropLang(plain, "php") // the model hashes on assignment

@@ -3,6 +3,7 @@ package checks
 import (
 	"context"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -152,17 +153,75 @@ func findIn(files []*codebase.File, re *regexp.Regexp, limit int) []codeHit {
 }
 
 // maxHitsPerRule caps findings of one rule; the last one counts the rest.
-const maxHitsPerRule = 10
+// Medium, high and critical findings get larger caps: hiding a real
+// injection behind ten others would be worse than a long report.
+const (
+	maxHitsPerRule       = 10
+	maxMediumHitsPerRule = 25
+	maxSevereHitsPerRule = 50
+)
+
+// hitCap is how many findings of one severity a rule may report.
+func hitCap(sev scanner.Severity) int {
+	switch {
+	case sev >= scanner.SeverityHigh:
+		return maxSevereHitsPerRule
+	case sev == scanner.SeverityMedium:
+		return maxMediumHitsPerRule
+	}
+	return maxHitsPerRule
+}
+
+// sampleDir matches folders of example, fixture and documentation code. Their
+// hits sort after the application's own code, so a cap never hides the latter.
+var sampleDir = regexp.MustCompile(`(?i)(?:^|/)(?:examples?|samples?|fixtures?|snippets?|demos?|docs?|mocks?|__mocks__|stories|storybook|testdata|tutorials?)/`)
+
+// spreadByFolder reorders hits (already sorted) so a capped list takes one
+// hit from each folder in turn: a folder of a hundred near-identical files
+// can't push the rest of the project out of the report.
+func spreadByFolder[T any](hits []T, folder func(T) string) []T {
+	var order []string
+	groups := map[string][]T{}
+	for _, h := range hits {
+		d := folder(h)
+		if _, ok := groups[d]; !ok {
+			order = append(order, d)
+		}
+		groups[d] = append(groups[d], h)
+	}
+	out := make([]T, 0, len(hits))
+	for len(out) < len(hits) {
+		for _, d := range order {
+			if g := groups[d]; len(g) > 0 {
+				out = append(out, g[0])
+				groups[d] = g[1:]
+			}
+		}
+	}
+	return out
+}
+
+func sampleRank(path string) int {
+	if sampleDir.MatchString(path) {
+		return 1
+	}
+	return 0
+}
 
 // hitFindings turns matches into findings, one per location (so SARIF can
 // annotate each line), at most maxHitsPerRule; evidence describes a hit.
 func hitFindings(rule scanner.Rule, hits []codeHit, evidence func(codeHit) string) []scanner.Finding {
 	slices.SortStableFunc(hits, func(a, b codeHit) int {
+		if ra, rb := sampleRank(a.file.Path), sampleRank(b.file.Path); ra != rb {
+			return ra - rb
+		}
 		if a.file.Path != b.file.Path {
 			return strings.Compare(a.file.Path, b.file.Path)
 		}
 		return a.line - b.line
 	})
+	limit := hitCap(rule.Severity)
+	hits = spreadByFolder(hits, func(h codeHit) string { return path.Dir(h.file.Path) })
 	var out []scanner.Finding
 	seen := map[string]bool{}
 	for _, h := range hits {
@@ -171,8 +230,8 @@ func hitFindings(rule scanner.Rule, hits []codeHit, evidence func(codeHit) strin
 			continue
 		}
 		seen[key] = true
-		if len(out) == maxHitsPerRule {
-			out[len(out)-1].Evidence += fmt.Sprintf(" (+%d more location(s))", countLocations(hits)-maxHitsPerRule)
+		if len(out) == limit {
+			out[len(out)-1].Evidence += fmt.Sprintf(" (+%d more location(s))", countLocations(hits)-limit)
 			break
 		}
 		out = append(out, scanner.NewCodeFinding(rule, h.file.Path, h.line, evidence(h), lineKey(h)))

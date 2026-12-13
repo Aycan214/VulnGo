@@ -156,7 +156,12 @@ var (
 	laravelAuthMW = regexp.MustCompile(`middleware\(\s*\[?[^)]*['"](?:auth|auth:\w+|admin|can:[^'"]*|role:[^'"]*|permission:[^'"]*|verified|password\.confirm)['"]`)
 	djangoGuard   = regexp.MustCompile(`login_required|staff_member_required|permission_required|user_passes_test|superuser_required|LoginRequiredMixin|PermissionRequiredMixin|UserPassesTestMixin|permission_classes|IsAdminUser|IsAuthenticated|admin\.site`)
 	nextAuthCall  = regexp.MustCompile(`getServerSession|\bauth\(\)|currentUser\(|getAuth\(|clerk|requireAuth|getToken\(|withAuth|verify\w*\(|supabase\.auth\.getUser|getSession\(|cookies\(\)\.get|headers\(\)\.get\(\s*['"]authorization|iron-session|getIronSession|lucia|validateRequest`)
-	nextAdminFile = regexp.MustCompile(`(?i)(?:^|/)(?:src/)?(?:app|pages)/(?:\(\w+\)/)*(?:api/)?(?:admin|dashboard|internal|yonetim|panel|backoffice)(?:/[^/]+)*/(?:route|page)\.(?:ts|tsx|js|jsx)$|(?:^|/)(?:src/)?pages/api/(?:admin|internal|yonetim)/[^/]+\.(?:ts|js)$`)
+	// nextAuthHint: helper names projects give their own auth and permission
+	// checks (parseRequest returning auth, canViewUsers, unauthorized()).
+	nextAuthHint     = regexp.MustCompile(`\bunauthorized\(|\bforbidden\(|\bcan[A-Z]\w*\(|\b(?:check|require|ensure|verify|assert)(?:Auth|User|Admin|Login|Session|Permission|Role)\w*\(|\{[^}]*\bauth\b[^}]*\}\s*=|\bisAdmin\b|status:\s*40[13]\b`)
+	routeParamAwait  = regexp.MustCompile(`\bawait\s+(?:params|searchParams|props)\b`)
+	serverDataAccess = regexp.MustCompile(`\bawait\b|\bprisma\.|\bdb\.|getServerSideProps|\bsql\b|\bquery\(|cookies\(\)|headers\(\)`)
+	nextAdminFile    = regexp.MustCompile(`(?i)(?:^|/)(?:src/)?(?:app|pages)/(?:\(\w+\)/)*(?:api/)?(?:admin|dashboard|internal|yonetim|panel|backoffice)(?:/[^/]+)*/(?:route|page)\.(?:ts|tsx|js|jsx)$|(?:^|/)(?:src/)?pages/api/(?:admin|internal|yonetim)/[^/]+\.(?:ts|js)$`)
 )
 
 type routesCheck struct{ codeMarker }
@@ -169,7 +174,9 @@ func (routesCheck) Name() string { return "Route protection" }
 func (routesCheck) Description() string {
 	return "Admin, dashboard, internal and export routes without authentication middleware (Express/Koa/Fastify/Hono, Next.js route handlers and pages, Laravel, Django views, FastAPI, Flask, Gin/Echo/Chi, Spring, Rails), Django REST Framework without a default permission"
 }
-func (routesCheck) Rules() []scanner.Rule { return []scanner.Rule{ruleRoutesUnauth, ruleRoutesDRF} }
+func (routesCheck) Rules() []scanner.Rule {
+	return []scanner.Rule{ruleRoutesUnauth, ruleRoutesDRF, ruleRoutesMetrics}
+}
 
 func (routesCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
 	r, err := repoOf(ctx, t)
@@ -223,7 +230,13 @@ func (routesCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findin
 	// unless middleware.ts guards them.
 	if !nextMiddlewareGuards(r) {
 		for _, f := range r.Source(jsLangs...) {
-			if !nextAdminFile.MatchString(f.Path) || nextAuthCall.MatchString(f.Code()) || layoutGuards(r, f.Path) {
+			code := f.Code()
+			if !nextAdminFile.MatchString(f.Path) || nextAuthCall.MatchString(code) || nextAuthHint.MatchString(code) || layoutGuards(r, f.Path) {
+				continue
+			}
+			// A page that loads no data on the server only renders the UI;
+			// the API it calls is what must check the user.
+			if strings.HasSuffix(strings.TrimSuffix(path.Base(f.Path), path.Ext(f.Path)), "page") && !serverDataAccess.MatchString(routeParamAwait.ReplaceAllString(code, "")) {
 				continue
 			}
 			add(f, 1, "/"+f.Path)
@@ -252,6 +265,7 @@ func (routesCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findin
 		findings = append(findings, scanner.NewCodeFinding(ruleRoutesDRF, firstWith(r, []string{"py"}, regexp.MustCompile(`REST_FRAMEWORK|INSTALLED_APPS`), "."), 0,
 			"djangorestframework is installed and REST_FRAMEWORK sets no DEFAULT_PERMISSION_CLASSES (default: AllowAny)", ""))
 	}
+	findings = append(findings, hitFindings(ruleRoutesMetrics, metricsHits(r), lineEvidence)...)
 	return findings, ctx.Err()
 }
 
@@ -410,7 +424,7 @@ func (sessionsCheck) Description() string {
 	return "Login, sign-up and password reset without rate limiting, CSRF protection turned off, JWTs without expiry or signature verification, very long session lifetimes, session cookie flags turned off"
 }
 func (sessionsCheck) Rules() []scanner.Rule {
-	return []scanner.Rule{ruleSessionsRateLimit, ruleSessionsCSRF, ruleSessionsJWTExpiry, ruleSessionsJWTVerify, ruleSessionsLong, ruleSessionsCookie, ruleWeakRandom}
+	return []scanner.Rule{ruleSessionsRateLimit, ruleSessionsCSRF, ruleSessionsJWTExpiry, ruleSessionsJWTVerify, ruleSessionsLong, ruleSessionsCookie, ruleWeakRandom, ruleSessionsSpoofableLimit}
 }
 
 func (sessionsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -419,6 +433,7 @@ func (sessionsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Find
 		return nil, err
 	}
 	var findings []scanner.Finding
+	findings = append(findings, hitFindings(ruleSessionsSpoofableLimit, spoofableLimitHits(r), lineEvidence)...)
 
 	// Rate limiting.
 	var login *codeHit
@@ -655,7 +670,7 @@ func (configCheck) Description() string {
 	return "Debug mode in shipped configuration (Django, Laravel, Flask, FastAPI, Rails, ASP.NET, Spring), NODE_ENV and dev servers in containers, database connections without TLS, certificate verification turned off, CORS with credentials for any origin, missing security headers (cross-checked with the live site when scanned together)"
 }
 func (configCheck) Rules() []scanner.Rule {
-	return []scanner.Rule{ruleConfigDebug, ruleConfigNodeEnv, ruleConfigDBTLS, ruleConfigTLSVerify, ruleConfigCORSCreds, ruleConfigCORSAny, ruleConfigHeaders, ruleCodePaymentTest}
+	return []scanner.Rule{ruleConfigDirListing, ruleConfigDebug, ruleConfigNodeEnv, ruleConfigDBTLS, ruleConfigTLSVerify, ruleConfigCORSCreds, ruleConfigCORSAny, ruleConfigHeaders, ruleCodePaymentTest}
 }
 
 func (configCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -664,6 +679,7 @@ func (configCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findin
 		return nil, err
 	}
 	var findings []scanner.Finding
+	findings = append(findings, hitFindings(ruleConfigDirListing, dirListingHits(r), lineEvidence)...)
 
 	// Debug flags.
 	var debug []codeHit

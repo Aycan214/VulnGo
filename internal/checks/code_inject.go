@@ -3,6 +3,7 @@ package checks
 import (
 	"context"
 	"fmt"
+	"path"
 	"regexp"
 	"slices"
 	"strings"
@@ -79,16 +80,17 @@ type sink struct {
 }
 
 var (
-	jsTS       = []string{"js", "ts"}
-	serverJS   = regexp.MustCompile(`\breq\b|\brequest\b|NextRequest|NextApiRequest|express|fastify|koa|hono|@nestjs|export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b|getServerSideProps|"use server"|'use server'`)
-	serverJSIn = regexp.MustCompile(`\breq\.(?:query|body|params|headers|url)\b|\brequest\.(?:query|body|params|url)\b|\bctx\.(?:query|params|request\.body)\b|\bawait\s+(?:req|request)\.(?:json|formData|text)\(\)|\bformData\.get\(|\bsearchParams\.get\(`)
-	childProc  = regexp.MustCompile(`child_process`)
-	cmdSafe    = regexp.MustCompile(`shlex\.quote|escapeshellarg|escapeshellcmd|shellescape|Shellwords\.escape|shell-quote|quote\(`)
-	pathSafe   = regexp.MustCompile(`basename|secure_filename|filepath\.Base|realpath|safe_join|GetFileName|FilenameUtils\.getName|sanitize\w*\(|\.startsWith\(|path\.normalize|str_starts_with|filepath\.Rel`)
-	ssrfSafe   = regexp.MustCompile(`(?i)allow(?:ed)?_?(?:list|hosts|domains|urls)|whitelist|is_?safe_?url|validate_?url|is_?allowed`)
-	redirSafe  = regexp.MustCompile(`(?i)startsWith\(\s*['"]/['"]|is_safe_url|url_has_allowed_host_and_scheme|isRelative|safe_?redirect|validate_?redirect|is_?safe|allowed_?(?:hosts|redirects)|str_starts_with\(\s*\$\w+\s*,\s*['"]/['"]|HasPrefix\(\s*\w+\s*,\s*"/"`)
-	xssSafe    = regexp.MustCompile(`(?i)DOMPurify|sanitize|purify|escape|htmlspecialchars|htmlentities|strip_tags|\bbleach\b|xss\(|\be\(\s*\$|textContent|encodeURIComponent|marked\.parse\([^)]*sanitize`)
-	literalArg = regexp.MustCompile("^\\s*(?:'[^'$\\\\]*'|\"[^\"$\\\\]*\"|`[^`$\\\\]*`)\\s*$")
+	jsTS           = []string{"js", "ts"}
+	serverJS       = regexp.MustCompile(`\breq\b|\brequest\b|NextRequest|NextApiRequest|express|fastify|koa|hono|@nestjs|export\s+(?:async\s+)?function\s+(?:GET|POST|PUT|PATCH|DELETE)\b|getServerSideProps|"use server"|'use server'`)
+	serverJSIn     = regexp.MustCompile(`\breq\.(?:query|body|params|headers|url)\b|\brequest\.(?:query|body|params|url)\b|\bctx\.(?:query|params|request\.body)\b|\bawait\s+(?:req|request)\.(?:json|formData|text)\(\)|\bformData\.get\(|\bsearchParams\.get\(`)
+	childProc      = regexp.MustCompile(`child_process`)
+	cmdSafe        = regexp.MustCompile(`shlex\.quote|escapeshellarg|escapeshellcmd|shellescape|Shellwords\.escape|shell-quote|quote\(`)
+	pathSafe       = regexp.MustCompile(`basename|secure_filename|filepath\.Base|realpath|safe_join|GetFileName|FilenameUtils\.getName|sanitize\w*\(|\.startsWith\(|path\.normalize|str_starts_with|filepath\.Rel`)
+	ssrfSafe       = regexp.MustCompile(`(?i)allow(?:ed)?_?(?:list|hosts|domains|urls)|whitelist|is_?safe_?url|validate_?url|is_?allowed`)
+	redirSafe      = regexp.MustCompile(`(?i)startsWith\(\s*['"]/['"]|is_safe_url|url_has_allowed_host_and_scheme|isRelative|safe_?redirect|validate_?redirect|is_?safe|allowed_?(?:hosts|redirects)|str_starts_with\(\s*\$\w+\s*,\s*['"]/['"]|HasPrefix\(\s*\w+\s*,\s*"/"`)
+	xssSafe        = regexp.MustCompile(`(?i)DOMPurify|sanitize|purify|escape|htmlspecialchars|htmlentities|strip_tags|\bbleach\b|xss\(|\be\(\s*\$|textContent|encodeURIComponent|marked\.parse\([^)]*sanitize`)
+	bypassReceiver = regexp.MustCompile(`[\w$.]*[sS]anitizer\s*\.\s*bypassSecurityTrust`)
+	literalArg     = regexp.MustCompile("^\\s*(?:'[^'$\\\\]*'|\"[^\"$\\\\]*\"|`[^`$\\\\]*`)\\s*$")
 )
 
 var injectionSinks = []sink{
@@ -196,7 +198,9 @@ func findSinks(r *codebase.Repo, sinks []sink) map[string][]sinkHit {
 				if s.argsNeed != nil && !s.argsNeed.MatchString(args) {
 					continue
 				}
-				if s.safe != nil && (s.safe.MatchString(args) || s.safe.MatchString(lineText)) {
+				// Angular calls bypassSecurityTrust* on its DomSanitizer, so the
+				// receiver's name ("sanitizer") must not count as sanitizing.
+				if s.safe != nil && (s.safe.MatchString(args) || s.safe.MatchString(bypassReceiver.ReplaceAllString(lineText, "bypassSecurityTrust"))) {
 					continue
 				}
 				if literalArg.MatchString(args) && s.base < scanner.SeverityHigh {
@@ -245,11 +249,25 @@ func sinkFindings(rule scanner.Rule, hits []sinkHit) []scanner.Finding {
 		if a.sev != b.sev {
 			return int(b.sev - a.sev)
 		}
+		if ra, rb := sampleRank(a.file.Path), sampleRank(b.file.Path); ra != rb {
+			return ra - rb
+		}
 		if a.file.Path != b.file.Path {
 			return strings.Compare(a.file.Path, b.file.Path)
 		}
 		return a.line - b.line
 	})
+	// Spread each severity's hits across folders, keeping severity order.
+	var spread []sinkHit
+	for start := 0; start < len(hits); {
+		end := start
+		for end < len(hits) && hits[end].sev == hits[start].sev {
+			end++
+		}
+		spread = append(spread, spreadByFolder(hits[start:end], func(h sinkHit) string { return path.Dir(h.file.Path) })...)
+		start = end
+	}
+	hits = spread
 	var out []scanner.Finding
 	seen := map[string]bool{}
 	for _, h := range hits {
@@ -258,8 +276,8 @@ func sinkFindings(rule scanner.Rule, hits []sinkHit) []scanner.Finding {
 			continue
 		}
 		seen[key] = true
-		if len(out) == maxHitsPerRule {
-			out[len(out)-1].Evidence += fmt.Sprintf(" (+%d more location(s))", len(hits)-maxHitsPerRule)
+		if len(out) == hitCap(h.sev) {
+			out[len(out)-1].Evidence += fmt.Sprintf(" (+%d more location(s))", len(hits)-len(out))
 			break
 		}
 		ev := h.file.LineText(h.line)
@@ -289,7 +307,7 @@ func (injectionCheck) Description() string {
 	return "Request data reaching shell commands, file paths, outgoing requests (SSRF), redirects, eval and run-time templates, followed through local variables; unsafe deserialization (pickle, unserialize, ObjectInputStream, BinaryFormatter, YAML)"
 }
 func (injectionCheck) Rules() []scanner.Rule {
-	return []scanner.Rule{ruleInjCommand, ruleInjPath, ruleInjSSRF, ruleInjRedirect, ruleInjDeserialize, ruleInjEval}
+	return []scanner.Rule{ruleInjCommand, ruleInjPath, ruleInjSSRF, ruleInjRedirect, ruleInjDeserialize, ruleInjEval, ruleInjNoSQL, ruleInjWeakURLCheck}
 }
 
 func (injectionCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -302,6 +320,8 @@ func (injectionCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Fin
 	for _, rule := range []scanner.Rule{ruleInjCommand, ruleInjPath, ruleInjSSRF, ruleInjRedirect, ruleInjDeserialize, ruleInjEval} {
 		findings = append(findings, sinkFindings(rule, hits[rule.ID])...)
 	}
+	findings = append(findings, hitFindings(ruleInjNoSQL, nosqlHits(r), lineEvidence)...)
+	findings = append(findings, hitFindings(ruleInjWeakURLCheck, weakURLHits(r), lineEvidence)...)
 	return findings, ctx.Err()
 }
 

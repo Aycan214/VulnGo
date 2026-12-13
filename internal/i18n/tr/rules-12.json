@@ -1,0 +1,29 @@
+{
+ "rules": {
+  "injection.nosql": {
+   "title": "İstek verisi veritabanı sorgu filtresi olarak kullanılıyor",
+   "description": "İstek gövdesinden veya sorgu dizesinden gelen bir değer doğrudan MongoDB tarzı bir sorgu filtresine giriyor. İstemci metin yerine bir nesne gönderebilir ({\"$ne\": null}, {\"$gt\": \"\"}) ve böylece tüm belgeleri eşleyebilir, değiştirebilir, silebilir ya da şifresiz giriş yapabilir.",
+   "remediation": "Her değeri sorguya ulaşmadan beklediğiniz türe çevirin (String(req.body.id), doğrulanmış bir ObjectId, zod/joi/class-validator ile bir şema) ya da $ operatörlerini temizlemek için mongo-sanitize / express-mongo-sanitize kullanın. req.body veya req.query nesnelerini asla bir filtreye vermeyin."
+  },
+  "injection.weak-url-check": {
+   "title": "URL izin listesi alt dize eşleşmesiyle kontrol ediliyor",
+   "description": "Bir yönlendirme veya callback URL'si, izin verilen bir adresi yalnızca içerdiği, onunla başladığı veya bittiği için kabul ediliyor (url.includes(allowed), indexOf, startsWith). https://evil.example/?https://siteniz.com böyle bir kontrolden geçer; izin listesi açık yönlendirmeyi veya token hırsızlığını engellemez.",
+   "remediation": "URL'yi ayrıştırın (new URL(value), urllib.parse.urlparse) ve tam origin'ini veya sunucu adını izin listesiyle karşılaştırın; site içi yönlendirmelerde yalnızca tek bir / ile başlayan yolları kabul edin."
+  },
+  "config.directory-listing": {
+   "title": "Kodda klasör listeleme açılmış",
+   "description": "Kod veya sunucu yapılandırması bir klasörün içeriğini herkese listeliyor (Express serve-index, nginx autoindex on, Apache Options Indexes). Yüklemeler, loglar, yedekler ve hiç link verilmemiş dosyalar gezilebilir ve indirilebilir hale gelir.",
+   "remediation": "Listelemeyi kaldırın (serveIndex middleware'i, autoindex on, Options +Indexes); yalnızca yayınlamak istediğiniz dosyaları sunun, logları ve yüklemeleri herkese açık klasörlerin dışında ya da kimlik doğrulamanın arkasında tutun."
+  },
+  "sessions.spoofable-rate-limit": {
+   "title": "Hız sınırı, istemcilerin sahteleyebildiği bir başlığa göre sayıyor",
+   "description": "Hız sınırlayıcı istekleri X-Forwarded-For değerine göre sayıyor. Her istemci her istekte bu başlığa yeni bir değer yazabilir; giriş, şifre sıfırlama veya doğrulama kodu sınırı hiç devreye girmez.",
+   "remediation": "Sınırlayıcının anahtarını sunucunuzun gördüğü istemci adresi yapın (Express'in trust proxy ayarı öndeki proxy sayısına tam eşitken req.ip) ya da hesaba göre sayın; asla ham X-Forwarded-For başlığına göre değil."
+  },
+  "routes.metrics-public": {
+   "title": "Kimlik doğrulaması olmayan metrik uç noktası",
+   "description": "Herkese açık uygulamada kimlik doğrulaması olmadan bir /metrics (Prometheus) rotası kayıtlı. Sürümleri, iç sunucu adlarını, belleği, rota başına istek sayılarını ve çoğu zaman iş rakamlarını gösterir; saldırganlara servisin ne zaman zorlandığını söyler.",
+   "remediation": "Metrikleri yük dengeleyicinin yönlendirmediği ayrı bir iç portta veya yolda sunun ya da rotayı koruyun (basic auth, bir token, toplayıcı için IP izin listesi)."
+  }
+ }
+}
