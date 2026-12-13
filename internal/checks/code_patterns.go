@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/Aycan214/vulngo/internal/codebase"
@@ -140,10 +141,28 @@ func (passwordsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Fin
 	if repoContains(r, []string{"php"}, hashedPasswordCast) {
 		plain = dropLang(plain, "php") // the model hashes on assignment
 	}
+	plain = slices.DeleteFunc(plain, func(h codeHit) bool { return browserCode(h.file) })
 	findings = append(findings, hitFindings(rulePasswordPlaintext, plain, lineEvidence)...)
 	findings = append(findings, hitFindings(rulePasswordLowCost, findPatterns(r, lowCostPatterns), lineEvidence)...)
 	return findings, ctx.Err()
 }
+
+// browserCode reports whether a JavaScript file runs in the browser: a React
+// component using hooks or a 'use client' module. A form there sends the
+// password to the API; it doesn't store or compare it.
+func browserCode(f *codebase.File) bool {
+	if f.Lang != "js" && f.Lang != "ts" {
+		return false
+	}
+	code := f.Text()
+	return useClient.MatchString(code) || (reactFile.MatchString(f.Path) && reactHook.MatchString(code))
+}
+
+var (
+	useClient = regexp.MustCompile(`(?m)^\s*['"]use client['"]`)
+	reactFile = regexp.MustCompile(`\.(?:jsx|tsx)$`)
+	reactHook = regexp.MustCompile(`\buse(?:State|Effect|Form|Mutation|Query|UpdateQuery|Messages|Router|Callback|Memo|Ref|Context)\b|\bmutateAsync\b`)
+)
 
 func repoContains(r *codebase.Repo, langs []string, re *regexp.Regexp) bool {
 	for _, f := range r.Source(langs...) {

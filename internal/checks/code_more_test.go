@@ -172,3 +172,13 @@ func TestMoreSecretFormatsAndCredentialFiles(t *testing.T) {
 		t.Errorf("an identifier is not a password: %q", loc)
 	}
 }
+
+func TestPasswordFormInTheBrowserIsNotStorage(t *testing.T) {
+	dir := writeRepo(t, map[string]string{
+		"src/components/DisableModal.tsx": "export function DisableModal() {\n  const { mutateAsync: disable } = useUpdateQuery('/2fa/disable')\n  const submit = async (data) => { await disable({ password: data.password, token }) }\n}\n",
+		"src/api/users.ts":                "await User.create({ email, password: data.password })\n",
+	})
+	if loc := locations(byRule(runCode(t, dir, Passwords()))["passwords.plaintext"]); loc != "src/api/users.ts:1" {
+		t.Errorf("a browser form sends the password, it doesn't store it: %q", loc)
+	}
+}
