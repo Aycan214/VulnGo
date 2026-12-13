@@ -4,6 +4,49 @@ All notable changes to vulngo are listed here. Versions follow
 [Semantic Versioning](https://semver.org/); until 1.0, minor versions may
 change flags or report fields.
 
+## [Unreleased]
+
+### Benchmarks
+- `benchmarks/` compares vulngo with gitleaks, osv-scanner, Trivy, Semgrep,
+  Lighthouse and OWASP ZAP on OWASP Juice Shop, Umami and a planted-secrets
+  test set; `benchmarks/run.sh` reproduces every number. The fixes below came
+  from the first run.
+
+### Code checks
+- A rule kept at most 10 hits, chosen by file name, so example and docs
+  folders could hide real ones. Medium, high and critical rules now keep 25
+  or 50, spread across folders, with sample folders last.
+- New rules: `injection.nosql` (request data used as a MongoDB filter),
+  `injection.weak-url-check` (redirect allow-lists checked with `includes`,
+  `indexOf` or `startsWith`), `config.directory-listing` (serve-index, nginx
+  `autoindex on`, Apache `Options Indexes`), `sessions.spoofable-rate-limit`
+  (limiters keyed on X-Forwarded-For) and `routes.metrics-public`.
+  `passwords.weak-hash` follows a helper that hashes with MD5 or SHA.
+- Angular's `this.sanitizer.bypassSecurityTrustHtml(...)` is no longer taken
+  as sanitized because of the receiver's name.
+- Secrets: extensionless and config files (`deploy/aws-credentials`) are
+  scanned; Twilio, Azure Storage and Google API keys are recognised; code
+  identifiers such as `updateMyPassword` are no longer reported as passwords.
+- Next.js admin routes count a project's own auth helpers (`unauthorized()`,
+  `canViewUsers(auth)`); admin pages that load no data are not reported.
+- Terraform: `infra.tf-open-port` reads only inbound rules and understands
+  port ranges and "all ports" (an SSH rule limited to a private network plus
+  open egress was reported before); `infra.tf-unencrypted` also reports EFS,
+  EBS and RDS without an encryption setting and variables that resolve to
+  false; new `infra.tf-http-listener` for HTTP load balancer listeners that
+  don't redirect to HTTPS.
+
+### Site checks
+- Phone vitals use Lighthouse's mobile network profile as DevTools applies
+  it (562.5 ms latency, 1.47 Mbps down, 675 kbps up), so LCP matches
+  Lighthouse instead of looking better.
+- New `seo.uncrawlable-links`: links without an address search engines can
+  follow, with Lighthouse's exceptions.
+- Express directory listings and `/ftp/`, `/logs/`, `/downloads/`, `/tmp/`
+  are checked; Swagger UI and Redoc pages count as public API docs.
+- A login form that exists only on a hash route (`/#/login`) makes missing
+  headers medium, as a login form on a normal page does.
+
 ## [v0.2.0] — 2026-12-12
 
 ### Security

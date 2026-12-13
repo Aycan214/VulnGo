@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="386" viewBox="0 0 760 386" role="img" aria-labelledby="t d" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+<title id="t">Share of known issues found: vulngo and the specialist tool</title>
+<desc id="d">OWASP Juice Shop: 22 vulnerabilities its authors marked in the code: vulngo 12/22, Semgrep (p/default rules) 4/22; Planted secrets, our own test set: 21 real-format keys, 9 look-alike decoys: vulngo 21/21, gitleaks 19/21; OWASP Juice Shop: vulnerable npm packages any tool found (53): vulngo 53/53, osv-scanner 53/53</desc>
+<rect width="760" height="386" rx="8" fill="#ffffff"/>
+<text x="24" y="34" font-size="17" font-weight="600" fill="#191919">Known issues found: vulngo next to the specialist tool</text>
+<text x="24" y="56" font-size="13" fill="#666666">Same machine, same targets, December 2026. Higher is better. Method and every number: benchmarks/README.md</text>
+<rect x="24" y="68" width="12" height="12" rx="2" fill="#257de0"/>
+<text x="42" y="78.5" font-size="12.5" fill="#191919">vulngo</text>
+<rect x="106" y="68" width="12" height="12" rx="2" fill="#f47230"/>
+<text x="124" y="78.5" font-size="12.5" fill="#191919">Specialist tool (named in each row)</text>
+<line x1="24.0" y1="92" x2="24.0" y2="340" stroke="#e6e6e6" stroke-width="1"/>
+<text x="24.0" y="355" font-size="11" fill="#666666" text-anchor="middle">0%</text>
+<line x1="322.0" y1="92" x2="322.0" y2="340" stroke="#e6e6e6" stroke-width="1"/>
+<text x="322.0" y="355" font-size="11" fill="#666666" text-anchor="middle">50%</text>
+<line x1="620.0" y1="92" x2="620.0" y2="340" stroke="#e6e6e6" stroke-width="1"/>
+<text x="620.0" y="355" font-size="11" fill="#666666" text-anchor="middle">100%</text>
+<text x="24" y="108" font-size="13" font-weight="600" fill="#191919">OWASP Juice Shop: 22 vulnerabilities its authors marked in the code</text>
+<path d="M24.0,118.0 h321.1 a4,4 0 0 1 4,4 v10.0 a4,4 0 0 1 -4,4 h-321.1 z" fill="#257de0"/>
+<text x="355.1" y="131.5" font-size="12.5" fill="#191919">12/22 <tspan fill="#666666">vulngo</tspan></text>
+<path d="M24.0,138.0 h104.4 a4,4 0 0 1 4,4 v10.0 a4,4 0 0 1 -4,4 h-104.4 z" fill="#f47230"/>
+<text x="138.4" y="151.5" font-size="12.5" fill="#191919">4/22 <tspan fill="#666666">Semgrep (p/default rules)</tspan></text>
+<text x="24" y="198" font-size="13" font-weight="600" fill="#191919">Planted secrets, our own test set: 21 real-format keys, 9 look-alike decoys</text>
+<path d="M24.0,208.0 h592.0 a4,4 0 0 1 4,4 v10.0 a4,4 0 0 1 -4,4 h-592.0 z" fill="#257de0"/>
+<text x="626.0" y="221.5" font-size="12.5" fill="#191919">21/21 <tspan fill="#666666">vulngo</tspan></text>
+<path d="M24.0,228.0 h535.2 a4,4 0 0 1 4,4 v10.0 a4,4 0 0 1 -4,4 h-535.2 z" fill="#f47230"/>
+<text x="569.2" y="241.5" font-size="12.5" fill="#191919">19/21 <tspan fill="#666666">gitleaks</tspan></text>
+<text x="24" y="288" font-size="13" font-weight="600" fill="#191919">OWASP Juice Shop: vulnerable npm packages any tool found (53)</text>
+<path d="M24.0,298.0 h592.0 a4,4 0 0 1 4,4 v10.0 a4,4 0 0 1 -4,4 h-592.0 z" fill="#257de0"/>
+<text x="626.0" y="311.5" font-size="12.5" fill="#191919">53/53 <tspan fill="#666666">vulngo</tspan></text>
+<path d="M24.0,318.0 h592.0 a4,4 0 0 1 4,4 v10.0 a4,4 0 0 1 -4,4 h-592.0 z" fill="#f47230"/>
+<text x="626.0" y="331.5" font-size="12.5" fill="#191919">53/53 <tspan fill="#666666">osv-scanner</tspan></text>
+</svg>

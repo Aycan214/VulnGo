@@ -41,6 +41,30 @@ Everything in each release is in the [changelog](./CHANGELOG.md).
 
 ---
 
+## Benchmarks
+
+One vulngo run against the specialist tool for each job, on the same targets
+([OWASP Juice Shop](https://github.com/juice-shop/juice-shop) and the
+[Umami](https://github.com/umami-software/umami) codebase):
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark-dark.svg">
+  <img alt="Known issues found. OWASP Juice Shop's 22 marked code vulnerabilities: vulngo 12, Semgrep 4. Planted secrets (our own test set, 21): vulngo 21, gitleaks 19. Vulnerable npm packages in Juice Shop (53): vulngo 53, osv-scanner 53." src="docs/benchmark-light.svg" width="760">
+</picture>
+
+- Phone page speed matches Lighthouse (LCP 6.6 s vs 6.5–6.6 s), and vulngo
+  reports all four accessibility and SEO issues Lighthouse fails Juice Shop on.
+- On Umami, a clean project, vulngo's code checks report 2 findings, both
+  real; Semgrep reports 38.
+- Site and code together: 51 checks in 25 seconds. The six specialist tools
+  took 138 seconds on the same targets.
+- Trivy goes deeper into Terraform, and nothing here finds logic flaws.
+
+Method, every number, what we fixed after the first run and how to reproduce
+it: [benchmarks/README.md](./benchmarks/README.md).
+
+---
+
 ## Core Capabilities
 
 - **Security**: exposed `.env` / `.git` / logs / database admin panels, secrets in
