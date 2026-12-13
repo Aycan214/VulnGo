@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"path"
 	"regexp"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -80,6 +81,11 @@ var (
 		Description: "A database or disk is created with encryption turned off; snapshots and backups are unencrypted too.",
 		Remediation: "Enable encryption at rest (storage_encrypted = true, encrypted = true); it costs nothing on the major clouds.",
 	}
+	ruleTFHTTPListener = scanner.Rule{
+		ID: "infra.tf-http-listener", Title: "Load balancer serves the app over plain HTTP", Severity: scanner.SeverityMedium, CWE: "CWE-319", OWASP: "A02:2021",
+		Description: "A load balancer listener on HTTP forwards requests to the app instead of redirecting them to HTTPS. Logins, session cookies and form data cross the network unencrypted for every visitor who types the address without https://.",
+		Remediation: "Make the HTTP listener's default action a redirect to HTTPS (type = \"redirect\", protocol = \"HTTPS\", status_code = \"HTTP_301\") and forward only from the HTTPS listener.",
+	}
 )
 
 var (
@@ -101,9 +107,24 @@ var (
 	tfResource    = regexp.MustCompile(`(?m)^resource\s+"(\w+)"\s+"([\w-]+)"\s*\{`)
 	tfPublicACL   = regexp.MustCompile(`acl\s*=\s*"public-read(?:-write)?"|block_public_acls\s*=\s*false|block_public_policy\s*=\s*false|restrict_public_buckets\s*=\s*false|ignore_public_acls\s*=\s*false|"allUsers"|"allAuthenticatedUsers"`)
 	tfWorldCIDR   = regexp.MustCompile(`"0\.0\.0\.0/0"|"::/0"`)
-	tfPort        = regexp.MustCompile(`(?:from_port|to_port|port)\s*=\s*(\d+)|ports\s*=\s*\[([^\]]*)\]`)
 	tfPublicDB    = regexp.MustCompile(`publicly_accessible\s*=\s*true`)
 	tfUnencrypted = regexp.MustCompile(`(?:storage_encrypted|encrypted)\s*=\s*false`)
+	tfEncryptVar  = regexp.MustCompile(`(?m)^\s*(?:storage_encrypted|encrypted)\s*=\s*var\.(\w+)`)
+	tfEncryptAttr = regexp.MustCompile(`(?m)^\s*(?:storage_encrypted|encrypted)\s*=`)
+	tfIngress     = regexp.MustCompile(`(?m)^\s*ingress\s*\{`)
+	tfEgressRule  = regexp.MustCompile(`type\s*=\s*"egress"|direction\s*=\s*"(?i:egress|outbound)"`)
+	tfAnySource   = regexp.MustCompile(`source_address_prefix\s*=\s*"(?:\*|Internet|Any)"`)
+	tfAllProtocol = regexp.MustCompile(`(?:ip_)?protocol\s*=\s*"(?:-1|all|\*)"`)
+	tfPortRange   = regexp.MustCompile(`from_port\s*=\s*(\d+)[^}]*?to_port\s*=\s*(\d+)`)
+	tfPortList    = regexp.MustCompile(`(?:destination_port_ranges?|ports)\s*=\s*\[?([^\]\n]*)\]?`)
+	tfSinglePort  = regexp.MustCompile(`(?m)^\s*port\s*=\s*(\d+)`)
+	tfHTTPProto   = regexp.MustCompile(`(?m)^\s*protocol\s*=\s*"HTTP"`)
+	tfRedirect    = regexp.MustCompile(`type\s*=\s*"redirect"`)
+	tfVarDefault  = regexp.MustCompile(`(?s)variable\s+"(\w+)"\s*\{[^}]*?default\s*=\s*(true|false)\b`)
+	tfVarAssign   = regexp.MustCompile(`(?m)^\s*(\w+)\s*=\s*(true|false)\b`)
+
+	// Resources whose encryption is off unless the attribute turns it on.
+	tfEncryptedByDefaultOff = map[string]bool{"aws_efs_file_system": true, "aws_ebs_volume": true, "aws_db_instance": true, "aws_rds_cluster": true}
 )
 
 var sensitivePorts = map[int]string{22: "SSH", 3389: "RDP", 3306: "MySQL", 5432: "PostgreSQL", 6379: "Redis", 27017: "MongoDB", 9200: "Elasticsearch", 11211: "Memcached", 2375: "Docker API", 1433: "SQL Server", 5984: "CouchDB", 9042: "Cassandra"}
@@ -120,7 +141,7 @@ func (infraCheck) Description() string {
 }
 func (infraCheck) Rules() []scanner.Rule {
 	return []scanner.Rule{ruleGHAPwnRequest, ruleGHAInjection, ruleGHAUnpinned, ruleGHASecretEcho, ruleGHAPermissions,
-		ruleK8sPrivileged, ruleK8sRoot, ruleK8sLimits, ruleK8sSecret, ruleTFPublicBucket, ruleTFOpenPort, ruleTFPublicDB, ruleTFUnencrypted}
+		ruleK8sPrivileged, ruleK8sRoot, ruleK8sLimits, ruleK8sSecret, ruleTFPublicBucket, ruleTFOpenPort, ruleTFPublicDB, ruleTFUnencrypted, ruleTFHTTPListener}
 }
 
 func (infraCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -129,6 +150,7 @@ func (infraCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding
 		return nil, err
 	}
 	var findings []scanner.Finding
+	var tfVars map[string]map[string]string
 	any := false
 	for _, f := range r.Files {
 		if f.Test || f.Generated || f.Size > codebase.MaxFileSize {
@@ -145,7 +167,10 @@ func (infraCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding
 			}
 		case f.Lang == "terraform":
 			any = true
-			findings = append(findings, terraformFindings(f)...)
+			if tfVars == nil {
+				tfVars = terraformVars(r)
+			}
+			findings = append(findings, terraformFindings(f, tfVars[path.Dir(f.Path)])...)
 		}
 	}
 	if !any {
@@ -255,8 +280,9 @@ func k8sFindings(f *codebase.File) []scanner.Finding {
 	return out
 }
 
-// terraformFindings checks resource blocks.
-func terraformFindings(f *codebase.File) []scanner.Finding {
+// terraformFindings checks resource blocks. vars holds the boolean
+// variables of the file's folder (defaults, then terraform.tfvars).
+func terraformFindings(f *codebase.File, vars map[string]string) []scanner.Finding {
 	code := f.Code()
 	var out []scanner.Finding
 	for _, m := range tfResource.FindAllStringSubmatchIndex(code, -1) {
@@ -275,22 +301,130 @@ func terraformFindings(f *codebase.File) []scanner.Finding {
 		if tfPublicDB.MatchString(block) {
 			out = append(out, scanner.NewCodeFinding(ruleTFPublicDB, f.Path, at(tfPublicDB), id+": publicly_accessible = true", id))
 		}
-		if tfUnencrypted.MatchString(block) {
+		switch {
+		case tfUnencrypted.MatchString(block):
 			out = append(out, scanner.NewCodeFinding(ruleTFUnencrypted, f.Path, at(tfUnencrypted), id+": "+tfUnencrypted.FindString(block), id))
+		case tfEncryptVar.MatchString(block):
+			// Only a variable that resolves to false counts; an unknown
+			// one may be set on the command line.
+			v := tfEncryptVar.FindStringSubmatch(block)[1]
+			if vars[v] == "false" {
+				out = append(out, scanner.NewCodeFinding(ruleTFUnencrypted, f.Path, at(tfEncryptVar), fmt.Sprintf("%s: encryption comes from var.%s, which is false", id, v), id))
+			}
+		case tfEncryptedByDefaultOff[typ] && !tfEncryptAttr.MatchString(block) && !strings.Contains(block, "replicate_source_db"):
+			out = append(out, scanner.NewCodeFinding(ruleTFUnencrypted, f.Path, f.Line(m[0]), id+": no encrypted / storage_encrypted setting, and the default is unencrypted", id))
 		}
-		if tfWorldCIDR.MatchString(block) {
-			var open []string
-			for _, pm := range tfPort.FindAllStringSubmatch(block, -1) {
-				for _, raw := range strings.FieldsFunc(pm[1]+","+pm[2], func(r rune) bool { return r == ',' || r == '"' || r == ' ' }) {
-					if n, err := strconv.Atoi(raw); err == nil {
-						if svc, ok := sensitivePorts[n]; ok {
-							open = appendOnce(open, fmt.Sprintf("%d (%s)", n, svc))
-						}
-					}
+		if open := tfOpenPorts(typ, block); open != "" {
+			out = append(out, scanner.NewCodeFinding(ruleTFOpenPort, f.Path, at(tfWorldCIDR), fmt.Sprintf("%s opens %s to the internet", id, open), id))
+		}
+		if (typ == "aws_lb_listener" || typ == "aws_alb_listener") && tfHTTPProto.MatchString(block) && !tfRedirect.MatchString(block) {
+			out = append(out, scanner.NewCodeFinding(ruleTFHTTPListener, f.Path, at(tfHTTPProto), id+": protocol HTTP without a redirect to HTTPS", id))
+		}
+	}
+	return out
+}
+
+// tfOpenPorts describes the admin and database ports a firewall resource
+// lets in from anywhere, or "" if none. Only inbound rules count: an AWS
+// security group's ingress blocks, an ingress rule resource, a GCP or Azure
+// rule that isn't outbound.
+func tfOpenPorts(typ, block string) string {
+	var parts []string
+	switch {
+	case typ == "aws_security_group":
+		for _, loc := range tfIngress.FindAllStringIndex(block, -1) {
+			parts = append(parts, braceBlock(block, loc[1]-1))
+		}
+	case typ == "aws_vpc_security_group_egress_rule", tfEgressRule.MatchString(block):
+		return ""
+	default:
+		parts = []string{block}
+	}
+	var open []string
+	for _, part := range parts {
+		if !tfWorldCIDR.MatchString(part) && !tfAnySource.MatchString(part) {
+			continue
+		}
+		var ranges [][2]int
+		for _, pm := range tfPortRange.FindAllStringSubmatch(part, -1) {
+			lo, _ := strconv.Atoi(pm[1])
+			hi, _ := strconv.Atoi(pm[2])
+			ranges = append(ranges, [2]int{lo, hi})
+		}
+		for _, pm := range tfPortList.FindAllStringSubmatch(part, -1) {
+			for _, raw := range strings.FieldsFunc(pm[1], func(r rune) bool { return r == ',' || r == '"' || r == ' ' }) {
+				if raw == "*" {
+					ranges = append(ranges, [2]int{0, 65535})
+					continue
+				}
+				lo, hi, isRange := strings.Cut(raw, "-")
+				a, errA := strconv.Atoi(lo)
+				b, errB := strconv.Atoi(hi)
+				switch {
+				case isRange && errA == nil && errB == nil:
+					ranges = append(ranges, [2]int{a, b})
+				case !isRange && errA == nil:
+					ranges = append(ranges, [2]int{a, a})
 				}
 			}
-			if len(open) > 0 {
-				out = append(out, scanner.NewCodeFinding(ruleTFOpenPort, f.Path, at(tfWorldCIDR), fmt.Sprintf("%s opens %s to 0.0.0.0/0", id, strings.Join(open, ", ")), id))
+		}
+		if pm := tfSinglePort.FindStringSubmatch(part); pm != nil {
+			n, _ := strconv.Atoi(pm[1])
+			ranges = append(ranges, [2]int{n, n})
+		}
+		all := tfAllProtocol.MatchString(part)
+		if !all && typ == "google_compute_firewall" && !strings.Contains(part, "ports") {
+			all = true // an allow block without ports admits every port
+		}
+		for _, rg := range ranges {
+			if rg[0] <= 1 && rg[1] >= 65535 {
+				all = true
+			}
+		}
+		if all {
+			return "every port (including SSH, RDP and database ports)"
+		}
+		for _, port := range sortedPorts() {
+			for _, rg := range ranges {
+				if rg[0] <= port && port <= rg[1] {
+					open = appendOnce(open, fmt.Sprintf("%d (%s)", port, sensitivePorts[port]))
+				}
+			}
+		}
+	}
+	return strings.Join(open, ", ")
+}
+
+func sortedPorts() []int {
+	ports := make([]int, 0, len(sensitivePorts))
+	for p := range sensitivePorts {
+		ports = append(ports, p)
+	}
+	sort.Ints(ports)
+	return ports
+}
+
+// terraformVars reads boolean variables per folder: variable defaults,
+// overridden by terraform.tfvars and *.auto.tfvars.
+func terraformVars(r *codebase.Repo) map[string]map[string]string {
+	out := map[string]map[string]string{}
+	set := func(dir, k, v string) {
+		if out[dir] == nil {
+			out[dir] = map[string]string{}
+		}
+		out[dir][k] = v
+	}
+	for _, f := range r.Files {
+		if f.Lang == "terraform" {
+			for _, m := range tfVarDefault.FindAllStringSubmatch(f.Code(), -1) {
+				set(path.Dir(f.Path), m[1], m[2])
+			}
+		}
+	}
+	for _, f := range r.Files {
+		if base := path.Base(f.Path); base == "terraform.tfvars" || strings.HasSuffix(base, ".auto.tfvars") {
+			for _, m := range tfVarAssign.FindAllStringSubmatch(f.Text(), -1) {
+				set(path.Dir(f.Path), m[1], m[2])
 			}
 		}
 	}

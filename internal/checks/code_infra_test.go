@@ -103,6 +103,85 @@ resource "aws_db_instance" "main" {
 	}
 }
 
+func TestTerraformNetworkAndEncryption(t *testing.T) {
+	dir := writeRepo(t, map[string]string{
+		"infra/main.tf": `resource "aws_security_group" "app" {
+  ingress {
+    from_port   = 22
+    to_port     = 22
+    cidr_blocks = ["10.0.0.0/8"]
+  }
+  egress {
+    from_port   = 0
+    to_port     = 0
+    protocol    = "-1"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+resource "aws_security_group" "wide" {
+  ingress {
+    from_port   = 0
+    to_port     = 65535
+    protocol    = "tcp"
+    cidr_blocks = ["0.0.0.0/0"]
+  }
+}
+resource "aws_security_group_rule" "range" {
+  type        = "ingress"
+  from_port   = 3300
+  to_port     = 3400
+  protocol    = "tcp"
+  cidr_blocks = ["0.0.0.0/0"]
+}
+resource "aws_efs_file_system" "data" {
+  creation_token = "data"
+}
+resource "aws_efs_file_system" "fromvar" {
+  encrypted = var.efs_encrypted
+}
+resource "aws_ebs_volume" "unknown" {
+  encrypted = var.not_declared
+}
+resource "aws_lb_listener" "http" {
+  port     = 80
+  protocol = "HTTP"
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.app.arn
+  }
+}
+resource "aws_lb_listener" "redirect" {
+  port     = 80
+  protocol = "HTTP"
+  default_action {
+    type = "redirect"
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
+  }
+}
+`,
+		"infra/variables.tf": "variable \"efs_encrypted\" {\n  type    = bool\n  default = true\n}\n",
+		"infra/terraform.tfvars": "efs_encrypted = false\n",
+	})
+	got := byRule(runCode(t, dir, Infra()))
+	var open []string
+	for _, f := range got["infra.tf-open-port"] {
+		open = append(open, f.Evidence)
+	}
+	if len(open) != 2 || !strings.Contains(open[0], "aws_security_group.wide opens every port") || !strings.Contains(open[1], "3306 (MySQL)") {
+		t.Errorf("open ports (egress and a private SSH rule are fine): %q", open)
+	}
+	if loc := locations(got["infra.tf-unencrypted"]); loc != "infra/main.tf:29 infra/main.tf:33" {
+		t.Errorf("unencrypted (default off, tfvars false; an unknown variable is skipped): %q", loc)
+	}
+	if loc := locations(got["infra.tf-http-listener"]); loc != "infra/main.tf:40" {
+		t.Errorf("HTTP listener (the redirect one is fine): %q", loc)
+	}
+}
+
 func TestHostingHeaders(t *testing.T) {
 	plain := writeRepo(t, map[string]string{"index.html": "<h1>hi</h1>", "netlify.toml": "[build]\n  publish = \".\"\n"})
 	if f := byRule(runCode(t, plain, Config()))["config.no-security-headers"]; len(f) != 1 || !strings.Contains(f[0].Evidence, "netlify.toml") {

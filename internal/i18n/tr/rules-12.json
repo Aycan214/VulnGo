@@ -29,6 +29,11 @@
    "title": "Arama motorlarının takip edemediği linkler",
    "description": "Bazı linklerin href'i yok, boş ya da javascript: adresli; yalnızca bir tıklama işleyicisiyle çalışıyorlar. Arama motorları bunları takip etmez; arkalarındaki sayfalar geç bulunur ya da hiç bulunmaz, yeni sekmede açılmazlar ve JavaScript olmadan çalışmazlar.",
    "remediation": "Gezinme yapan her linke gerçek bir adres verin (<a href=\"/fiyatlar\">); SPA'larda router'ın link bileşenini kullanın (Next.js <Link>, React Router <Link>, Angular routerLink), bu bileşen adresi kendisi yazar. Gezinme yapmayan işlemler için <button> kullanın."
+  },
+  "infra.tf-http-listener": {
+   "title": "Yük dengeleyici uygulamayı şifresiz HTTP üzerinden sunuyor",
+   "description": "HTTP üzerindeki bir yük dengeleyici dinleyicisi istekleri HTTPS'e yönlendirmek yerine uygulamaya iletiyor. Adresi https:// olmadan yazan her ziyaretçinin girişleri, oturum çerezleri ve form verileri ağda şifresiz gider.",
+   "remediation": "HTTP dinleyicisinin varsayılan eylemini HTTPS'e yönlendirme yapın (type = \"redirect\", protocol = \"HTTPS\", status_code = \"HTTP_301\") ve istekleri yalnızca HTTPS dinleyicisinden iletin."
   }
  }
 }
