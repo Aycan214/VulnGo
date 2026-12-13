@@ -126,7 +126,7 @@
   },
   "secrets": {
    "name": "Koddaki sırlar",
-   "description": "Koddaki sağlayıcı anahtarları (Stripe, AWS, GitHub, OpenAI, iyzico, veritabanı URL'leri, özel anahtarlar, ...) ve sabit şifreler, sır içeren commit edilmiş .env dosyaları, git'in yok saymadığı .env dosyaları, commit edilmiş anahtar depoları"
+   "description": "Koddaki sağlayıcı anahtarları (Stripe, AWS, GitHub, OpenAI, iyzico, veritabanı URL'leri, özel anahtarlar, ...) ve sabit şifreler, sır içeren commit edilmiş .env dosyaları, git'in yok saymadığı .env dosyaları, commit edilmiş anahtar depoları, araçların kimlik bilgisi dosyaları (.git-credentials, .pgpass, sftp-config.json, Docker, FileZilla, wp-config.php), veritabanı dökümleri"
   },
   "history": {
    "name": "Git geçmişi",

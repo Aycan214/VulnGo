@@ -182,3 +182,73 @@ func TestPasswordFormInTheBrowserIsNotStorage(t *testing.T) {
 		t.Errorf("a browser form sends the password, it doesn't store it: %q", loc)
 	}
 }
+
+func TestCredentialFilesAndDatabaseDumps(t *testing.T) {
+	salt := strings.Repeat("Qx7#kP2!", 8)
+	dir := writeRepo(t, map[string]string{
+		".git-credentials":            "https://dev@shop.io:Winter2024@github.com\n",
+		"deploy/.netrc":               "machine ftp.shop.io login deploy password hunter22\n",
+		"db/.pgpass":                  "# hostname:port:database:username:password\nlocalhost:5432:shop:app:admin\n",
+		"public/.htpasswd":            "admin:$apr1$tp8glkbm$fjg65tI1eipoBh62aEjIy0\n",
+		".docker/config.json":         `{"auths": {"https://index.docker.io/v1/": {"auth": "ZGV2OnMzY3JldC1wYXNzd29yZA=="}}}`,
+		"sftp-config.json":            `{"type": "sftp", "host": "shop.io", "user": "root", "password": "hunter22"}`,
+		"filezilla/sitemanager.xml":   "<FileZilla3><Servers><Server><Host>shop.io</Host><Pass encoding=\"base64\">aHVudGVyMjI=</Pass></Server></Servers></FileZilla3>",
+		"db/dbeaver-data-sources.xml": `<data-sources><data-source save-password="true"><connection host="db" user="app" password="admin"/></data-source></data-sources>`,
+		"public_html/wp-config.php":   "<?php\ndefine( 'DB_PASSWORD', 'admin' );\ndefine( 'AUTH_KEY', '" + salt + "' );\n",
+		"wp-config-sample.php":        "<?php\ndefine( 'DB_PASSWORD', 'password_here' );\n",
+		"config/master.key":           "3ebf21f8e5d1ab86b27a720842c3bb56\n",
+		"examples/.netrc":             "machine example.com login me password secret123\n",
+		"backups/shop.sql":            "-- MySQL dump 10.13\nCREATE TABLE `users` (`id` int, `email` varchar(255), `password` varchar(60));\nINSERT INTO `users` VALUES (1,'a@shop.io','$2y$10$x'),(2,'b@shop.io','$2y$10$y');\n",
+		"db/migrations/001_users.sql": "CREATE TABLE users (id int, email text, password text);\nINSERT INTO users (email, password) VALUES ('admin@shop.io', 'x');\n",
+		"cloud/.s3cfg":                "[default]\r\naccess_key = AKIA0000\r\nsecret_key = nAH2VzKrMrRjySLlt8HCdFU3tM2TUu\r\n",
+		"hub":                         "github.com:\n- user: octocat\n  oauth_token: \"7f9cc25de23d1a255720b0ae4551f4044d600f46\"\n",
+		"cloud/.tugboat":              "authentication:\n  api_key: 3b6311afca5bd8aac647b316704e9c6d # risk\n",
+	})
+	got := byRule(runCode(t, dir, Secrets()))
+	var files []string
+	for _, f := range got["secrets.credential-file"] {
+		files = append(files, f.URL)
+		if strings.Contains(f.Evidence, "hunter22") || strings.Contains(f.Evidence, "admin:") || strings.Contains(f.Evidence, "Winter2024") {
+			t.Errorf("a credential value is printed: %s", f.Evidence)
+		}
+		if f.URL == "config/master.key" && f.Severity.String() != "critical" {
+			t.Errorf("the Rails master key decrypts every credential: %s", f.Severity)
+		}
+	}
+	want := ".docker/config.json .git-credentials cloud/.s3cfg config/master.key db/.pgpass db/dbeaver-data-sources.xml deploy/.netrc filezilla/sitemanager.xml public/.htpasswd public_html/wp-config.php sftp-config.json"
+	if strings.Join(files, " ") != want {
+		t.Errorf("credential files (samples and example folders are skipped):\n got %s\nwant %s", strings.Join(files, " "), want)
+	}
+	for _, f := range got["secrets.credential-file"] {
+		if f.URL == "db/dbeaver-data-sources.xml" && !strings.Contains(f.Evidence, "1 entry") {
+			t.Errorf("save-password=\"true\" is not a password: %s", f.Evidence)
+		}
+	}
+	if loc := locations(got["secrets.database-dump"]); loc != "backups/shop.sql:3" {
+		t.Errorf("database dump (migrations are schema, not data): %q", loc)
+	}
+	var generic []string
+	for _, f := range got["secrets.generic-credential"] {
+		generic = append(generic, f.URL)
+	}
+	if strings.Join(generic, " ") != "cloud/.tugboat hub" {
+		t.Errorf("unquoted config values in dotfiles and extensionless files (.s3cfg is reported once, as a credential file): %v", generic)
+	}
+}
+
+func TestPuttyAndRailsSecretFormats(t *testing.T) {
+	dir := writeRepo(t, map[string]string{
+		"keys/deploy.ppk":         "PuTTY-User-Key-File-2: ssh-rsa\r\nEncryption: none\r\nComment: deploy\r\n",
+		"keys/protected.ppk":      "PuTTY-User-Key-File-2: ssh-rsa\nEncryption: aes256-cbc\nComment: deploy\n",
+		"config/secrets.yml":      "production:\n  secret_key_base: " + strings.Repeat("e0ec946fcefea5ce", 8) + "\ntest:\n  secret_key_base: 96dc2e3\n",
+		"config/same-value-a.yml": "api_key: Zq81mXv0Lp27sNt4\n",
+		"config/same-value-b.yml": "api_key: Zq81mXv0Lp27sNt4\n",
+	})
+	got := byRule(runCode(t, dir, Secrets()))
+	if loc := locations(got["secrets.hardcoded"]); loc != "config/secrets.yml:2 keys/deploy.ppk:1" {
+		t.Errorf("unencrypted PuTTY key and production secret_key_base: %q", loc)
+	}
+	if loc := locations(got["secrets.generic-credential"]); loc != "config/same-value-a.yml:1 config/same-value-b.yml:1" {
+		t.Errorf("a value copied into two files is reported in both: %q", loc)
+	}
+}

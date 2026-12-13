@@ -77,6 +77,8 @@ var codeSecretPatterns = []secretPattern{
 	// Browser keys for Maps or Firebase are public by design, so a Google key
 	// in the code is only low: it must be restricted, not necessarily revoked.
 	{"Google API key", regexp.MustCompile(`\bAIza[0-9A-Za-z_-]{35}\b`), scanner.SeverityLow},
+	{"PuTTY private key", regexp.MustCompile(`PuTTY-User-Key-File-\d+:[^\n]*\r?\nEncryption:\s*none`), scanner.SeverityCritical},
+	{"Rails secret_key_base", regexp.MustCompile(`secret_key_base["']?\s*[:=]\s*["']?([0-9a-f]{64,})`), scanner.SeverityHigh},
 }
 
 // secretHints are literal substrings a pattern can't match without; files
@@ -92,6 +94,7 @@ var secretHints = map[string][]string{
 	"Groq API key": {"gsk_"}, "xAI API key": {"xai-"}, "AWS secret access key": {"ecret"}, "npm registry token": {"_authToken="},
 	"Google service account key": {"private_key_id"}, "iyzico / PayTR secret": {"iyzi", "paytr", "IYZI", "PAYTR"},
 	"Azure storage account key": {"AccountKey="}, "Twilio API key": {"SK"}, "Google API key": {"AIza"},
+	"PuTTY private key": {"PuTTY-User-Key-File"}, "Rails secret_key_base": {"secret_key_base"},
 }
 
 var allSecretPatterns = append(slices.Clone(secretPatterns), codeSecretPatterns...)
@@ -189,6 +192,11 @@ func envSecrets(text string) []string {
 	}
 	return names
 }
+
+// configCredential is genericCredential's unquoted form, for YAML, TOML,
+// INI and dotfiles: api_key: 3b63..., secret_key = yLry... (YAML anchors,
+// tags, blocks and ${VARIABLES} are not values).
+var configCredential = regexp.MustCompile(`(?im)^[ \t]*(?:export[ \t]+)?["']?([a-z0-9_.-]*(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?token|access[_-]?token|client[_-]?secret|bearer[_-]?token|secret[_-]?key|jwt[_-]?key)[a-z0-9_.-]*)["']?[ \t]*[:=][ \t]*([^\s"'#&*!|>{\[$%][^\s#]{7,200})[ \t\r]*(?:#[^\n]*)?$`)
 
 var genericCredential = regexp.MustCompile(`(?i)\b([a-z0-9_.-]*(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?token|access[_-]?token|client[_-]?secret|bearer[_-]?token|secret[_-]?key|jwt[_-]?key)[a-z0-9_]*)["']?\s*(?:=|:|=>|:=)\s*["'` + "`" + `]([^"'` + "`" + `\s]{8,200})["'` + "`" + `]`)
 
@@ -302,10 +310,10 @@ func Secrets() scanner.Check { return secretsCheck{} }
 func (secretsCheck) ID() string   { return "secrets" }
 func (secretsCheck) Name() string { return "Secrets in code" }
 func (secretsCheck) Description() string {
-	return "Provider keys (Stripe, AWS, GitHub, OpenAI, iyzico, database URLs, private keys, ...) and hard-coded passwords in the code, committed .env files with secrets, .env files git doesn't ignore, committed key stores"
+	return "Provider keys (Stripe, AWS, GitHub, OpenAI, iyzico, database URLs, private keys, ...) and hard-coded passwords in the code, committed .env files with secrets, .env files git doesn't ignore, committed key stores, credentials files of tools (.git-credentials, .pgpass, sftp-config.json, Docker, FileZilla, wp-config.php), database dumps"
 }
 func (secretsCheck) Rules() []scanner.Rule {
-	return []scanner.Rule{ruleSecretHardcoded, ruleSecretGeneric, ruleSecretEnvCommitted, ruleSecretEnvNotIgnored, ruleSecretKeyFile}
+	return []scanner.Rule{ruleSecretHardcoded, ruleSecretGeneric, ruleSecretEnvCommitted, ruleSecretEnvNotIgnored, ruleSecretKeyFile, ruleSecretCredentialFile, ruleSecretDatabaseDump}
 }
 
 func (secretsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Finding, error) {
@@ -330,19 +338,35 @@ func (secretsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 		findings = append(findings, f)
 	}
 
+	// Credentials files of tools and database dumps.
+	credFindings, covered := credentialFileFindings(r)
+	findings = append(findings, credFindings...)
+	findings = append(findings, databaseDumpFindings(r)...)
+
 	// Hard-coded passwords and tokens in code and config.
 	var hits []codeHit
 	values := map[string]string{}
 	for _, f := range r.Files {
-		if f.Test || f.Generated || f.Size > codebase.MaxFileSize || envFile.MatchString(f.Path) || strings.Contains(f.Path, "lock") {
+		if f.Test || f.Generated || f.Size > codebase.MaxFileSize || envFile.MatchString(f.Path) || strings.Contains(f.Path, "lock") || covered[f.Path] {
 			continue
 		}
+		config := false // key: value without quotes is the norm here
 		switch f.Lang {
-		case "js", "ts", "py", "php", "go", "rb", "java", "kotlin", "scala", "cs", "rust", "swift", "yaml", "toml", "ini", "xml", "docker", "sh", "terraform":
+		case "js", "ts", "py", "php", "go", "rb", "java", "kotlin", "scala", "cs", "rust", "swift", "xml", "docker", "sh", "terraform":
+		case "yaml", "toml", "ini":
+			config = true
 		case "json":
 			if isTranslationFile(f.Path) {
 				continue
 			}
+		case "":
+			// Dotfiles and extensionless config (.s3cfg, hub, deploy/creds);
+			// notes and docs are full of example assignments.
+			ext := strings.ToLower(path.Ext(f.Path))
+			if !credentialFile(f.Path) || ext == ".md" || ext == ".txt" || ext == ".pem" || ext == ".key" {
+				continue
+			}
+			config = true
 		default:
 			continue
 		}
@@ -350,15 +374,26 @@ func (secretsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 			continue
 		}
 		code := f.Code()
-		for _, m := range genericCredential.FindAllStringSubmatchIndex(code, 20) {
-			name, value := code[m[2]:m[3]], code[m[4]:m[5]]
-			if !genericSecret(name, value) || seen["generic|"+maskSecret(value)] {
-				continue
+		if f.Lang == "" {
+			code = f.Text()
+		}
+		add := func(re *regexp.Regexp) {
+			for _, m := range re.FindAllStringSubmatchIndex(code, 20) {
+				name, value := code[m[2]:m[3]], code[m[4]:m[5]]
+				// once per file: every file holding the value needs cleaning
+				key := "generic|" + f.Path + "|" + maskSecret(value)
+				if !genericSecret(name, value) || seen[key] {
+					continue
+				}
+				seen[key] = true
+				h := codeHit{file: f, line: f.Line(m[0])}
+				values[fmt.Sprintf("%s:%d", f.Path, h.line)] = name + " = " + maskSecret(value)
+				hits = append(hits, h)
 			}
-			seen["generic|"+maskSecret(value)] = true
-			h := codeHit{file: f, line: f.Line(m[0])}
-			values[fmt.Sprintf("%s:%d", f.Path, h.line)] = name + " = " + maskSecret(value)
-			hits = append(hits, h)
+		}
+		add(genericCredential)
+		if config {
+			add(configCredential)
 		}
 	}
 	findings = append(findings, hitFindings(ruleSecretGeneric, hits, func(h codeHit) string {
@@ -556,7 +591,7 @@ func credentialFile(p string) bool {
 		return true
 	}
 	switch ext {
-	case ".md", ".txt", ".cfg", ".conf", ".config", ".properties", ".pem", ".key", ".p8", ".credentials", ".pgpass", ".htpasswd":
+	case ".md", ".txt", ".cfg", ".conf", ".config", ".properties", ".pem", ".key", ".p8", ".ppk", ".credentials", ".pgpass", ".htpasswd":
 		return true
 	}
 	return false
