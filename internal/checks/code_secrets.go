@@ -198,6 +198,10 @@ func envSecrets(text string) []string {
 // tags, blocks and ${VARIABLES} are not values).
 var configCredential = regexp.MustCompile(`(?im)^[ \t]*(?:export[ \t]+)?["']?([a-z0-9_.-]*(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?token|access[_-]?token|client[_-]?secret|bearer[_-]?token|secret[_-]?key|jwt[_-]?key)[a-z0-9_.-]*)["']?[ \t]*[:=][ \t]*([^\s"'#&*!|>{\[$%][^\s#]{7,200})[ \t\r]*(?:#[^\n]*)?$`)
 
+// credentialCompare is a password checked against a literal in code, a
+// hard-coded login or backdoor: req.body.password === 'bW9j...'.
+var credentialCompare = regexp.MustCompile(`(?i)\b([\w$.]*(?:password|passwd|pwd|secret|api_?key|apikey|access_?token|auth_?token))\s*(?:===?|!==?)\s*["'` + "`" + `]([^"'` + "`" + `\s]{6,200})["'` + "`" + `]`)
+
 var genericCredential = regexp.MustCompile(`(?i)\b([a-z0-9_.-]*(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|private[_-]?key|auth[_-]?token|access[_-]?token|client[_-]?secret|bearer[_-]?token|secret[_-]?key|jwt[_-]?key)[a-z0-9_]*)["']?\s*(?:=|:|=>|:=)\s*["'` + "`" + `]([^"'` + "`" + `\s]{8,200})["'` + "`" + `]`)
 
 // codeIdentifier matches camelCase, PascalCase and snake_case names.
@@ -394,6 +398,8 @@ func (secretsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 		add(genericCredential)
 		if config {
 			add(configCredential)
+		} else {
+			add(credentialCompare)
 		}
 	}
 	findings = append(findings, hitFindings(ruleSecretGeneric, hits, func(h codeHit) string {

@@ -252,3 +252,13 @@ func TestPuttyAndRailsSecretFormats(t *testing.T) {
 		t.Errorf("a value copied into two files is reported in both: %q", loc)
 	}
 }
+
+func TestPasswordComparedWithALiteral(t *testing.T) {
+	dir := writeRepo(t, map[string]string{
+		"routes/login.ts":    "if (req.body.password === 'bW9jLmhzaW5pbW1pQGhjaW5pbW1p') { return admin() }\nif (password === 'password') {}\nif (token !== 'undefined') {}\n",
+		"test/login.spec.ts": "expect(req.body.password === 'bW9jLmhzaW5pbW1pQGhjaW5pbW1p')\n",
+	})
+	if loc := locations(byRule(runCode(t, dir, Secrets()))["secrets.generic-credential"]); loc != "routes/login.ts:1" {
+		t.Errorf("a password compared with a literal (words and tests are fine): %q", loc)
+	}
+}
