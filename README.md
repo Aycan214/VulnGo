@@ -49,9 +49,13 @@ One vulngo run against the specialist tool for each job, on the same targets
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/benchmark-dark.svg">
-  <img alt="Known issues found. OWASP Juice Shop's 22 marked code vulnerabilities: vulngo 12, Semgrep 4. Planted secrets (our own test set, 21): vulngo 21, gitleaks 19. Vulnerable npm packages in Juice Shop (53): vulngo 53, osv-scanner 53." src="docs/benchmark-light.svg" width="760">
+  <img alt="Known issues found. OWASP Juice Shop's 22 marked code vulnerabilities: vulngo 12, Semgrep 4. Leaky Repo, an independent set, 42 files with real credentials: vulngo 39 (12 in its first, blind run), gitleaks 13. Planted secrets (our own test set, 21): vulngo 21, gitleaks 19. Vulnerable npm packages in Juice Shop (53): vulngo 53, osv-scanner 53." src="docs/benchmark-light.svg" width="760">
 </picture>
 
+- On [Leaky Repo](https://github.com/Plazmaz/leaky-repo), an independent set
+  of leaked credential files, vulngo and gitleaks were even on the first,
+  blind run (12 and 13 of 42 files); with rules for tools' credential files
+  vulngo now finds 39.
 - Phone page speed matches Lighthouse (LCP 6.6 s vs 6.5–6.6 s), and vulngo
   reports all four accessibility and SEO issues Lighthouse fails Juice Shop on.
 - On Umami, a clean project, vulngo's code checks report 2 findings, both

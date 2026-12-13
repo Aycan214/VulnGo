@@ -23,6 +23,7 @@ PYTHON=${PYTHON:-python3}
 
 JUICE_VERSION=20.5.0
 UMAMI_COMMIT=71b7be542490e6b7b342e4cf6873af592fbc1833
+LEAKY_COMMIT=2e951359cac53addbee56437da3ffb546e3dfe24
 PARTS=${*:-secrets deps code iac web}
 
 T=$WORK/targets
@@ -56,6 +57,10 @@ if [ ! -d "$T/umami" ]; then
 	git clone -q https://github.com/umami-software/umami "$T/umami"
 	git -C "$T/umami" checkout -q "$UMAMI_COMMIT"
 fi
+if [ ! -d "$T/leaky-repo" ]; then
+	git clone -q https://github.com/Plazmaz/leaky-repo "$T/leaky-repo"
+	git -C "$T/leaky-repo" checkout -q "$LEAKY_COMMIT"
+fi
 if [ ! -d "$T/secrets-corpus" ]; then
 	(cd "$ROOT" && go run ./benchmarks/secrets-corpus -out "$T/secrets-corpus" -truth "$T/secrets-truth.json")
 fi
@@ -73,12 +78,14 @@ for part in $PARTS; do
 	case $part in
 	secrets)
 		say "secrets: vulngo vs gitleaks"
-		for t in secrets-corpus juice-shop umami; do
+		for t in secrets-corpus leaky-repo juice-shop umami; do
 			timed "vulngo-secrets-$t" sh -c "'$VULNGO' repo '$T/$t' --only secrets,history --offline --no-tui --output-format json --output-file - >'$R/secrets/vulngo-$t.json' 2>/dev/null || true"
 			timed "gitleaks-$t" "$GITLEAKS" detect --source "$T/$t" --report-format json --report-path "$R/secrets/gitleaks-$t.json" --no-banner --exit-code 0 --log-level error
 		done
 		py "$HERE/score_secrets.py" "$T/secrets-truth.json" "$R/secrets/vulngo-secrets-corpus.json" "$R/secrets/gitleaks-secrets-corpus.json" >"$R/secrets/score.json"
 		cat "$R/secrets/score.json"
+		py "$HERE/score_leaky.py" "$T/leaky-repo/.leaky-meta/secrets.csv" "$R/secrets/vulngo-leaky-repo.json" "$R/secrets/gitleaks-leaky-repo.json" >"$R/secrets/score-leaky.json"
+		cat "$R/secrets/score-leaky.json"
 		;;
 	deps)
 		say "dependencies: vulngo vs osv-scanner vs Trivy"

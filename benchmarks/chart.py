@@ -30,6 +30,9 @@ def load_rows(results):
 
     code = read("code/score-juice.json")
     secrets = read("secrets/score.json")
+    leaky = read("secrets/score-leaky.json")
+    # the first, blind run on Leaky Repo, kept as a record next to this script
+    blind = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "leaky-repo-blind.json"), encoding="utf-8"))
     deps = read("deps/score-juice-shop.json")
     overlap = deps["overlap"]
     union = deps["vulngo"]["packages"] + len(overlap["osv-scanner, not vulngo"]) + len(
@@ -37,6 +40,9 @@ def load_rows(results):
     return [
         ("OWASP Juice Shop: 22 vulnerabilities its authors marked in the code", "Semgrep (p/default rules)",
          fraction(code["vulngo"]["challenges_found"]), fraction(code["semgrep"]["challenges_found"])),
+        ("Leaky Repo, an independent set: 42 files with real credentials"
+         + f" (vulngo's first, blind run: {fraction(blind['vulngo']['files'])[0]})", "gitleaks",
+         fraction(leaky["vulngo"]["files"]), fraction(leaky["gitleaks"]["files"])),
         ("Planted secrets, our own test set: 21 real-format keys, 9 look-alike decoys", "gitleaks",
          fraction(secrets["vulngo"]["recall"]), fraction(secrets["gitleaks"]["recall"])),
         (f"OWASP Juice Shop: vulnerable npm packages any tool found ({union})", "osv-scanner",

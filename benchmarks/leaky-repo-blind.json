@@ -1,0 +1,43 @@
+{
+  "note": "vulngo's first run on Leaky Repo, before the credential-file rules (13 December 2026)",
+  "vulngo": {
+    "files": "12/42",
+    "lines": "15/96",
+    "missed_files": [
+      ".docker/.dockercfg",
+      ".docker/config.json",
+      ".esmtprc",
+      ".ftpconfig",
+      ".git-credentials",
+      ".idea/WebServers.xml",
+      ".netrc",
+      ".remote-sync.json",
+      "cloud/.credentials",
+      "cloud/.s3cfg",
+      "cloud/.tugboat",
+      "config",
+      "db/.pgpass",
+      "db/dbeaver-data-sources.xml",
+      "db/dump.sql",
+      "deployment-config.json",
+      "etc/shadow",
+      "filezilla/filezilla.xml",
+      "filezilla/recentservers.xml",
+      "hub",
+      "misc-keys/putty-example.ppk",
+      "proftpdpasswd",
+      "sftp-config.json",
+      "ventrilo_srv.ini",
+      "web/js/salesforce.js",
+      "web/ruby/config/master.key",
+      "web/ruby/secrets.yml",
+      "web/var/www/public_html/.htpasswd",
+      "web/var/www/public_html/config.php",
+      "web/var/www/public_html/wp-config.php"
+    ]
+  },
+  "gitleaks": {
+    "files": "13/42",
+    "lines": "21/96"
+  }
+}

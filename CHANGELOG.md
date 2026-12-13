@@ -8,8 +8,8 @@ change flags or report fields.
 
 ### Benchmarks
 - `benchmarks/` compares vulngo with gitleaks, osv-scanner, Trivy, Semgrep,
-  Lighthouse and OWASP ZAP on OWASP Juice Shop, Umami and a planted-secrets
-  test set; `benchmarks/run.sh` reproduces every number. The fixes below came
+  Lighthouse and OWASP ZAP on OWASP Juice Shop, Umami, Leaky Repo and a
+  planted-secrets test set; `benchmarks/run.sh` reproduces every number. The fixes below came
   from the first run.
 
 ### Code checks
@@ -27,6 +27,16 @@ change flags or report fields.
 - Secrets: extensionless and config files (`deploy/aws-credentials`) are
   scanned; Twilio, Azure Storage and Google API keys are recognised; code
   identifiers such as `updateMyPassword` are no longer reported as passwords.
+- New `secrets.credential-file`: credentials files of tools are reported
+  even when the password in them is weak: `.git-credentials`, `.netrc`,
+  `.pgpass`, `.htpasswd` and shadow files, Docker registry logins,
+  `sftp-config.json` and other FTP/SFTP deploy plugins, JetBrains deployment
+  servers, FileZilla, DBeaver, `.s3cfg`, `.pypirc`, `wp-config.php` and the
+  Rails master key. New `secrets.database-dump` for SQL dumps with rows of a
+  table holding passwords or e-mail addresses.
+- Secrets: unquoted `key: value` settings in YAML, INI and dotfiles are read;
+  a value copied into several files is reported in each; unencrypted PuTTY
+  keys and Rails `secret_key_base` are recognised.
 - Next.js admin routes count a project's own auth helpers (`unauthorized()`,
   `canViewUsers(auth)`); admin pages that load no data are not reported.
 - Terraform: `infra.tf-open-port` reads only inbound rules and understands
