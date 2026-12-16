@@ -70,6 +70,9 @@ func TestTokenInLocalStorage(t *testing.T) {
 		w.Header().Set("Content-Type", "text/html")
 		fmt.Fprintf(w, `<html><head><title>App</title></head><body><h1>App</h1><script>
 localStorage.setItem('access_token', %q); localStorage.setItem('theme', 'dark'); sessionStorage.setItem('cart', '[]');
+localStorage.setItem('session_id', 'k3J9xQ2mP7vR8wT1zY5bN4cL6');
+sessionStorage.setItem('yt-remote-session-name', JSON.stringify({data: 'Living Room TV', expiration: 1702845231000, creation: 1702845231000}));
+localStorage.setItem('auth_redirect', '/account/settings/profile');
 </script></body></html>`, jwt)
 	}))
 	defer srv.Close()
@@ -78,5 +81,15 @@ localStorage.setItem('access_token', %q); localStorage.setItem('theme', 'dark');
 	f, ok := got["cookies.token-in-storage"]
 	if !ok || f.Severity != scanner.SeverityMedium || !strings.Contains(f.Evidence, "localStorage.access_token (JWT)") || strings.Contains(f.Evidence, "theme") || strings.Contains(f.Evidence, "eyJ") {
 		t.Errorf("token in storage: %v %s %q", ok, f.Severity, f.Evidence)
+	}
+	// A random session id is a token; a device name or a path under a
+	// token-like key (YouTube's Chromecast "yt-remote-session-name") is not.
+	if !strings.Contains(f.Evidence, "localStorage.session_id") {
+		t.Errorf("a random session id under session_id must be reported: %q", f.Evidence)
+	}
+	for _, notToken := range []string{"yt-remote-session-name", "auth_redirect"} {
+		if strings.Contains(f.Evidence, notToken) {
+			t.Errorf("%s holds no token and must not be reported: %q", notToken, f.Evidence)
+		}
 	}
 }

@@ -391,6 +391,52 @@ const (
 	quietFor    = 600 * time.Millisecond
 )
 
+// phoneModel is the device Lighthouse's mobile profile emulates.
+const phoneModel = "moto g power (2022)"
+
+// chromeMajor returns the Chrome major version in a user agent ("131"), or
+// a recent default when the agent names none.
+func chromeMajor(ua string) string {
+	i := strings.Index(ua, "Chrome/")
+	if i < 0 {
+		return "131"
+	}
+	v := ua[i+len("Chrome/"):]
+	end := 0
+	for end < len(v) && v[end] >= '0' && v[end] <= '9' {
+		end++
+	}
+	if end == 0 {
+		return "131"
+	}
+	return v[:end]
+}
+
+// phoneUserAgent is an Android Chrome user agent in Chrome's reduced format,
+// the one Lighthouse uses for its mobile runs.
+func phoneUserAgent(major string) string {
+	return "Mozilla/5.0 (Linux; Android 11; " + phoneModel + ") AppleWebKit/537.36 (KHTML, like Gecko) Chrome/" +
+		major + ".0.0.0 Mobile Safari/537.36"
+}
+
+// phoneClientHints are the Sec-CH-UA-* values of that phone, which sites
+// such as Google's read instead of the user agent string.
+func phoneClientHints(major string) *emulation.UserAgentMetadata {
+	brands := []*emulation.UserAgentBrandVersion{
+		{Brand: "Chromium", Version: major},
+		{Brand: "Google Chrome", Version: major},
+		{Brand: "Not_A Brand", Version: "24"},
+	}
+	return &emulation.UserAgentMetadata{
+		Brands:          brands,
+		Platform:        "Android",
+		PlatformVersion: "11.0.0",
+		Model:           phoneModel,
+		Mobile:          true,
+		FormFactors:     []string{"Mobile"},
+	}
+}
+
 // Render loads rawURL in a fresh, isolated tab (its own cookie jar) and
 // collects what the page did.
 func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (*Page, error) {
@@ -437,15 +483,23 @@ func (b *Browser) Render(ctx context.Context, rawURL string, ro RenderOptions) (
 		if _, err := cdp.Call(ctx, t, emulation.SetDeviceMetricsOverride, metrics); err != nil {
 			return err
 		}
-		if b.opts.UserAgent != "" {
-			ua, err := chromedp.Run(ctx, chromedp.Evaluate[string]("navigator.userAgent"))
-			if err == nil {
-				ua = strings.Replace(ua, "HeadlessChrome", "Chrome", 1)
-				if !ro.Desktop && !strings.Contains(ua, "Mobile") {
-					ua += " Mobile"
-				}
-				_, _ = cdp.Call(ctx, t, emulation.SetUserAgentOverride, emulation.SetUserAgentOverrideParams{UserAgent: ua + " " + b.opts.UserAgent})
+		// The phone profile must look like a phone to the server too: many
+		// sites (YouTube, news and shop sites) pick their mobile version from
+		// the user agent or client hints, not from the screen size. A desktop
+		// user agent on a 412 px screen gets the desktop site squeezed small.
+		if ua, err := chromedp.Run(ctx, chromedp.Evaluate[string]("navigator.userAgent")); err == nil {
+			override := emulation.SetUserAgentOverrideParams{UserAgent: strings.Replace(ua, "HeadlessChrome", "Chrome", 1)}
+			if !ro.Desktop {
+				major := chromeMajor(ua)
+				override.UserAgent = phoneUserAgent(major)
+				override.Platform = "Linux armv8l"
+				override.UserAgentMetadata = phoneClientHints(major)
+				_, _ = cdp.Call(ctx, t, emulation.SetTouchEmulationEnabled, emulation.SetTouchEmulationEnabledParams{Enabled: true, MaxTouchPoints: 5})
 			}
+			if b.opts.UserAgent != "" {
+				override.UserAgent += " " + b.opts.UserAgent
+			}
+			_, _ = cdp.Call(ctx, t, emulation.SetUserAgentOverride, override)
 		}
 		if ro.Measure {
 			// Lighthouse's mobile profile as DevTools applies it (its

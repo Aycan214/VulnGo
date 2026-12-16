@@ -87,7 +87,7 @@ func (cookiesCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findi
 }
 
 var ruleTokenInStorage = scanner.Rule{
-	ID: "cookies.token-in-storage", Title: "Session token kept in localStorage", Severity: scanner.SeverityMedium, CWE: "CWE-922", OWASP: "A04:2021",
+	ID: "cookies.token-in-storage", Title: "Session token kept in browser storage", Severity: scanner.SeverityMedium, CWE: "CWE-922", OWASP: "A04:2021",
 	Description: "The page keeps a login or API token in localStorage or sessionStorage. Every script on the page can read it, so a single XSS bug or a compromised third-party script steals the session; unlike an HttpOnly cookie, it can't be protected from JavaScript.",
 	Remediation: "Keep session tokens in a Secure, HttpOnly, SameSite cookie set by the server; if a client SDK needs storage (Supabase, Firebase), keep a strict Content-Security-Policy and few third-party scripts, and use short-lived tokens.",
 }

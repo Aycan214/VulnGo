@@ -438,12 +438,20 @@ func (contrastCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Find
 	seen := map[string]bool{}
 	for _, sp := range rendered {
 		checked += sp.rendered.ContrastChecked
-		if sp.rendered.ContrastFailing == 0 {
+		// axe-core sees what is really painted behind the text (images,
+		// gradients, overlapping siblings) and leaves text it can't judge
+		// for review; vulngo's own measurement walks up the parents only. So
+		// axe decides where it ran, and the own measurement is the fallback.
+		n, samples := sp.rendered.ContrastFailing, sp.rendered.Contrast
+		if sp.rendered.AxeRan {
+			n, _, samples = axeResult(sp.rendered, "color-contrast")
+		}
+		if n == 0 {
 			continue
 		}
-		failing += sp.rendered.ContrastFailing
+		failing += n
 		pages = append(pages, sp.resp.URL)
-		for _, c := range sp.rendered.Contrast {
+		for _, c := range samples {
 			if !seen[c.Text] && len(examples) < 3 {
 				seen[c.Text] = true
 				examples = append(examples, fmt.Sprintf("%q %.2f:1 (%s on %s, needs %.1f:1)", c.Text, c.Ratio, c.FG, c.BG, c.Need))
