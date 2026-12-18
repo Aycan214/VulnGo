@@ -154,8 +154,12 @@ func candidates() []string {
 
 // Start launches the first browser that works: each one found is tried,
 // and each twice (the second time with more time to start and flags that help
-// in containers and on locked-down machines).
-func Start(opts Options) (*Browser, error) {
+// in containers and on locked-down machines). Cancelling ctx aborts startup
+// immediately without waiting for the browser timeout.
+func Start(ctx context.Context, opts Options) (*Browser, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	paths, err := FindAll(opts.ExecPath)
 	if err != nil {
 		return nil, err
@@ -166,9 +170,15 @@ func Start(opts Options) (*Browser, error) {
 	var errs []string
 	for _, path := range paths {
 		for _, safe := range []bool{false, true} {
-			b, err := start(opts, path, safe)
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			b, err := start(ctx, opts, path, safe)
 			if err == nil {
 				return b, nil
+			}
+			if ctx.Err() != nil {
+				return nil, ctx.Err()
 			}
 			if !safe {
 				continue
@@ -179,7 +189,7 @@ func Start(opts Options) (*Browser, error) {
 	return nil, fmt.Errorf("%w (%s)", ErrStartFailed, strings.Join(errs, "; "))
 }
 
-func start(opts Options, path string, safe bool) (*Browser, error) {
+func start(ctx context.Context, opts Options, path string, safe bool) (*Browser, error) {
 	allocOpts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath(path),
 		chromedp.WindowSize(412, 915),
@@ -209,14 +219,25 @@ func start(opts Options, path string, safe bool) (*Browser, error) {
 		allocOpts = append(allocOpts, chromedp.Flag("host-resolver-rules", rules))
 	}
 	allocCtx, allocCancel := chromedp.NewExecAllocator(context.Background(), allocOpts...)
-	ctx, cancel := chromedp.NewContext(allocCtx)
-	b := &Browser{opts: opts, ctx: ctx, cancels: []context.CancelFunc{cancel, allocCancel}, tabs: make(chan struct{}, opts.Tabs), path: path}
-	// The first action allocates the browser on ctx itself: a timeout context
-	// here would close the browser when it expired. WSURLReadTimeout bounds
-	// the start instead.
-	if err := chromedp.Do(ctx); err != nil {
+	browserCtx, cancel := chromedp.NewContext(allocCtx)
+	b := &Browser{opts: opts, ctx: browserCtx, cancels: []context.CancelFunc{cancel, allocCancel}, tabs: make(chan struct{}, opts.Tabs), path: path}
+	// Cancel startup immediately if the scan is interrupted (Ctrl+C).
+	stop := context.AfterFunc(ctx, b.Close)
+	// The first action allocates the browser on browserCtx itself: a timeout
+	// context here would close the browser when it expired. WSURLReadTimeout
+	// bounds the start instead.
+	err := chromedp.Do(browserCtx)
+	stop()
+	if err != nil {
 		b.Close()
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
 		return nil, fmt.Errorf("start %s: %w", filepath.Base(path), err)
+	}
+	if ctx.Err() != nil {
+		b.Close()
+		return nil, ctx.Err()
 	}
 	return b, nil
 }

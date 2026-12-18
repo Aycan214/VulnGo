@@ -109,7 +109,7 @@ func (vitalsCheck) Run(ctx context.Context, t *scanner.Target) ([]scanner.Findin
 	if p == nil {
 		return nil, errNotHTML
 	}
-	if st := browserFor(t); st.b == nil {
+	if st := browserFor(ctx, t); st.b == nil {
 		return nil, st.unavailable()
 	}
 	// Measure after the crawl, so the measured loads don't share the CPU
@@ -168,7 +168,7 @@ func measureMedian(ctx context.Context, t *scanner.Target, u string, opts browse
 	repeat := opts
 	repeat.Screenshot = false
 	for i := 1; i < t.VitalsRuns() && ctx.Err() == nil; i++ {
-		if p, err := browserFor(t).b.Render(ctx, u, repeat); err == nil {
+		if p, err := browserFor(ctx, t).b.Render(ctx, u, repeat); err == nil {
 			pages = append(pages, p)
 		}
 	}
@@ -581,7 +581,7 @@ func renderedSite(ctx context.Context, t *scanner.Target) (*site, []sitePage, er
 	if p == nil {
 		return nil, nil, errNotHTML
 	}
-	if st := browserFor(t); st.b == nil {
+	if st := browserFor(ctx, t); st.b == nil {
 		return nil, nil, st.unavailable()
 	}
 	s, err := siteCrawl(ctx, t)

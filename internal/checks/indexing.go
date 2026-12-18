@@ -321,7 +321,7 @@ func robotsBlocksAssets(ctx context.Context, t *scanner.Target, s *site) (scanne
 			}
 		}
 		for _, u := range assets {
-			if !strings.EqualFold(u.Host, t.URL.Host) || seen[u.String()] {
+			if !strings.EqualFold(u.Host, t.URL.Host) || seen[u.String()] || strings.HasPrefix(u.Path, "/cdn-cgi/") {
 				continue
 			}
 			seen[u.String()] = true
