@@ -6,6 +6,15 @@ change flags or report fields.
 
 ## [Unreleased]
 
+## [v0.3.1] — 2026-12-18
+
+### Accuracy, resilience, and interactive HTML report
+- **Interactive HTML report:** clickable category & severity filters, live search, *"Hide info"* toggle, *"Expand / Collapse all"*, *"Start here — top priorities"* executive summary box with 1-click jump, and a CLI hint suggesting `--html report.html`.
+- **Impact-first finding order:** within the same severity, findings now sort by practical launch impact (Security & Code → Runtime/Quality → Privacy → SEO → Performance → Domain → Mobile → Accessibility) instead of alphabetically by rule ID.
+- **Better SQL injection detection:** `sql.string-built` now catches 2-line variable-assigned SQL queries across JS/TS, Python, PHP, Go, Java, C#, and Ruby, and handles single quotes inside double-quoted SQL strings.
+- **Fewer false alarms:** `keyboard.trap` identifies DOM elements by `WeakMap` reference (fixing false traps on repeated pricing/product cards); Cloudflare/WAF bot-challenge pages are detected cleanly instead of reporting false `seo.noindex` / `wcag` findings; `/cdn-cgi/` assets, anonymous chat widget storage keys, and non-security preference/analytics cookies are excluded.
+- **Reliability:** `browser.Start` cancels immediately on `Ctrl+C`, and `Preflight` lets legacy TLS 1.0/1.1-only servers through so `tls.legacy-protocol` can report them.
+
 ### Fewer false alarms on large sites (tested on YouTube and a React site)
 - The phone profile now looks like a phone to the server: an Android Chrome
   user agent, mobile client hints and touch, as Lighthouse uses. Sites that
