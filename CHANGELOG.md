@@ -6,6 +6,12 @@ change flags or report fields.
 
 ## [Unreleased]
 
+### Security
+- `--diff-base` could start a program named in the git settings of the folder
+  that is scanned (a `filter`). Somebody could have sent you a folder with its
+  `.git` prepared that way; a cloned repository has no such settings. vulngo now
+  switches these filters off, and git fetches nothing while a folder is scanned.
+
 ## [v0.3.2] — 2026-12-19
 
 ### Fixes
