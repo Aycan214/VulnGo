@@ -4,7 +4,7 @@ All notable changes to vulngo are listed here. Versions follow
 [Semantic Versioning](https://semver.org/); until 1.0, minor versions may
 change flags or report fields.
 
-## [Unreleased]
+## [v0.3.3] — 2026-12-24
 
 ### Security
 - `browser-path` in `.vulngo.yml` could start a program that came with the project.
@@ -365,6 +365,7 @@ Launch Readiness Score (0–100) with a fix for every finding.
   Markdown, JUnit, readiness badge; quality gate (`--fail-on`), baselines,
   `.vulngo.yml` with accepted findings, GitHub step summary.
 
+[v0.3.3]: https://github.com/Aycan214/vulngo/releases/tag/v0.3.3
 [v0.3.2]: https://github.com/Aycan214/vulngo/releases/tag/v0.3.2
 [v0.3.1]: https://github.com/Aycan214/vulngo/releases/tag/v0.3.1
 [v0.3.0]: https://github.com/Aycan214/vulngo/releases/tag/v0.3.0
