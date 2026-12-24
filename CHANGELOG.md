@@ -7,6 +7,11 @@ change flags or report fields.
 ## [Unreleased]
 
 ### Security
+- `browser-path` in `.vulngo.yml` could start a program that came with the project.
+  Running vulngo in a downloaded folder was enough. The setting is no longer
+  allowed in the file: use `--browser-path` or `VULNGO_BROWSER`.
+- `sbom` in `.vulngo.yml` could overwrite files outside of the project's folder.
+  It now has to stay inside; `--sbom` can still write anywhere.
 - `--diff-base` could start a program named in the git settings of the folder
   that is scanned (a `filter`). Somebody could have sent you a folder with its
   `.git` prepared that way; a cloned repository has no such settings. vulngo now
